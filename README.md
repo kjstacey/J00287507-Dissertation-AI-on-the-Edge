@@ -8,9 +8,11 @@ The EMNIST experiments extend the original MNIST handwritten-digit classificatio
 
 Multiple fully connected and convolutional neural network (CNN) architectures were evaluated before selecting a compact CNN for subsequent FPGA and Unity implementations.
 
-**Status: In Progress**
+**Status: Reference Model and ONNX Export Complete**
 
-The selected PyTorch reference model has been developed and validated. Additional model representations, including Unity-compatible versions, will be added as the implementation work progresses.
+The selected PyTorch reference model has been developed and validated. The compact CNN has also been exported to ONNX and validated against the PyTorch reference model for subsequent Unity implementations on Windows PC and Meta Quest 3S.
+
+Platform-specific implementations and experimental results are maintained in their respective branches.
 
 ---
 
@@ -28,7 +30,7 @@ EMNIST-Models
 
 Entry point for the selected EMNIST model artifacts.
 
-This branch preserves the trained reference model and provides navigation to the model-development code and experimental evidence.
+This branch preserves the trained reference model and its validated ONNX representation and provides navigation to the model-development code and experimental evidence.
 
 ### `EMNIST-Models-Code`
 
@@ -38,8 +40,10 @@ Contains the Python source used for:
 - fully connected network training;
 - CNN model development;
 - model training and validation;
-- architecture comparisons; and
-- preliminary numerical-precision evaluation.
+- architecture comparisons;
+- preliminary numerical-precision evaluation;
+- ONNX export and validation; and
+- Unity test-data preparation.
 
 ### `EMNIST-Models-Data-and-Notebook`
 
@@ -51,8 +55,9 @@ Contains the reproducibility notebook and supporting artifacts documenting:
 - classification accuracy;
 - saved model checkpoints;
 - confusion matrices;
-- model comparisons; and
-- preliminary quantization results.
+- model comparisons;
+- preliminary quantization results; and
+- ONNX export and numerical validation.
 
 ---
 
@@ -113,11 +118,14 @@ The primary model artifacts are:
 | Artifact | Purpose |
 |---|---|
 | `best_cnn_checkpoint_compact.pt` | Selected trained compact CNN checkpoint |
+| `emnist_compact_cnn.onnx` | Validated ONNX representation for Unity inference |
 | `training_summary_compact.json` | Training configuration and reference-model validation results |
 
 The PyTorch checkpoint preserves the selected model's trained parameters and provides the starting point for subsequent implementation work.
 
-Additional experimental checkpoints and training results are maintained in `EMNIST-Models-Data-and-Notebook` rather than duplicated in this branch.
+The ONNX model preserves the compact CNN architecture and trained float32 parameters for execution through Unity Inference Engine.
+
+Additional experimental checkpoints, ONNX validation results, and training data are maintained in `EMNIST-Models-Data-and-Notebook` rather than duplicated in this branch.
 
 ---
 
@@ -151,29 +159,52 @@ These materials are not duplicated in this model entry-point branch.
 
 # Unity Model Adaptation
 
-**Status: Planned / In Progress**
+**Status: ONNX Export and Validation Complete**
 
-The EMNIST model will also be adapted for inference using Unity on the Windows PC and Meta Quest 3S.
+The selected compact CNN was exported from `best_cnn_checkpoint_compact.pt` to `emnist_compact_cnn.onnx` without retraining or quantization.
 
-The intended model workflow is:
+The exported model uses:
+
+- ONNX opset 13 and IR version 7;
+- input tensor shape `[1, 1, 28, 28]`;
+- output tensor shape `[1, 47]`; and
+- Conv, Relu, MaxPool, GlobalAveragePool, Flatten, and Gemm operators.
+
+The ONNX model was validated against the original PyTorch checkpoint using ONNX Runtime.
+
+The complete 18,800-image EMNIST Balanced test set produced:
+
+| Validation Measure | Result |
+|---|---:|
+| PyTorch correct classifications | 16,327 / 18,800 |
+| ONNX Runtime correct classifications | 16,327 / 18,800 |
+| Classification accuracy | 86.85% |
+| Prediction agreement | 18,800 / 18,800 |
+| Maximum absolute output-score difference | 0.00002288 |
+
+The exported model provides the common floating-point CNN for Unity inference on Windows PC and Meta Quest 3S.
+
+The implementation workflow is:
 
 ```text
 Selected PyTorch CNN
     ↓
 ONNX Model Export
     ↓
+PyTorch / ONNX Runtime Validation
+    ↓
 Unity Inference Engine
     ↓
 Windows PC / Meta Quest 3S
     ↓
-CPU and GPU Evaluation
+CPU and GPUCompute Evaluation
 ```
 
-The Unity-compatible model has not yet been included in this branch.
+The ONNX export code is maintained in `EMNIST-Models-Code`, while the reproducibility notebook, validation CSV, and supporting screenshots are maintained in `EMNIST-Models-Data-and-Notebook`.
 
-Once model export and validation are completed, the corresponding ONNX model and supporting information may be added here.
+The Unity implementation branches document application integration, controlled classification accuracy, execution backends, and platform-specific performance measurements.
 
-The Unity implementation branches will document the application integration, execution backends, classification validation, and performance measurements.
+The ONNX model is used for Unity inference rather than the FPGA's separate integer arithmetic implementation.
 
 ---
 
@@ -194,20 +225,25 @@ The dataset is not duplicated in this branch.
 
 Dataset preparation, image orientation correction, and training procedures are documented in the model-development code and reproducibility notebook.
 
+The Unity test-data preparation scripts preserve the official test-set ordering, correct the original IDX image orientation, and normalize the images before export.
+
 ---
 
 # Current Repository Scope
 
-This branch currently represents the selected EMNIST reference model.
+This branch preserves the selected EMNIST reference model and its validated ONNX representation.
 
-The remaining development work includes:
+Completed model-development work includes:
 
-- completing additional deployment-specific model representations;
-- exporting and validating a Unity-compatible ONNX model;
-- documenting implementation-specific model adaptations; and
-- linking the completed FPGA and Unity implementation branches.
+- development and selection of the compact CNN;
+- preservation of the trained PyTorch checkpoint;
+- reference-model accuracy validation;
+- ONNX export and numerical validation; and
+- preparation of a common model for Unity inference.
 
-The primary Python training scripts, complete experimental results, and development notebooks remain in their respective branches.
+FPGA and Unity implementations, deployment-specific measurements, and experimental analysis are maintained in their respective branches.
+
+The primary Python training scripts, complete experimental results, and development notebooks remain in their corresponding model-development branches.
 
 ---
 
@@ -219,9 +255,11 @@ Retraining may produce different weights or classification results depending on 
 
 The reference model's reported accuracy was obtained using the independent EMNIST Balanced test set.
 
-Subsequent FPGA and Unity classification results will be reported separately because numerical representations, execution environments, and evaluation conditions may differ.
+The ONNX model was generated from the selected checkpoint and validated against the PyTorch reference. All 18,800 test-set predictions agreed, with only minor numerical differences in output scores.
 
-The model-development notebook documents the original training and validation workflow.
+The model-development notebook documents the original training and validation workflow, ONNX export procedure, and corresponding numerical validation.
+
+Subsequent FPGA and Unity classification results are reported separately because numerical representations, execution environments, and evaluation conditions may differ.
 
 ---
 
@@ -233,4 +271,4 @@ The selected model establishes the starting point for evaluating CNN inference a
 
 The repository preserves the trained model and implementation artifacts, while the dissertation provides the formal methodology, results, performance comparisons, security evaluation, and interpretation of deployment trade-offs.
 
-This README will be updated as the remaining EMNIST implementation work is completed.
+See the master repository README for the complete branch organization and experimental context.
