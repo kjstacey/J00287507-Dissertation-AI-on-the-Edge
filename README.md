@@ -23,6 +23,7 @@ The notebook documents:
 - expanded fully connected network architectures;
 - reference and improved CNN experiments;
 - compact CNN development and selection;
+- ONNX export and validation of the selected compact CNN for Unity implementation.
 - training and validation results;
 - saved model checkpoints;
 - classification accuracy and confusion matrices;
@@ -83,9 +84,12 @@ Improved CNN
 Compact CNN
     ↓
 Model Comparison and Selection
+    ↓                             ↓
+ONNX Export and Validation     FPGA Implementation (separate integer CNN conversion)
     ↓
-FPGA and Unity Implementation
-```
+Unity Implementation
+
+
 
 ## Fully Connected Network Experiments
 
@@ -218,6 +222,39 @@ These comparisons informed model selection and the feasibility of adapting the s
 The preliminary quantization experiments were software evaluations and should not be interpreted as FPGA hardware accuracy or performance measurements.
 
 ---
+## ONNX Export and Validation
+
+The selected compact CNN was exported from `best_cnn_checkpoint_compact.pt` to ONNX for subsequent Unity Inference Engine implementations on Windows PC and Meta Quest 3S.
+
+The export preserved the trained model architecture and parameters without retraining or quantization.
+
+The exported model uses:
+
+- ONNX opset 13 and IR version 7;
+- input tensor shape `[1, 1, 28, 28]`;
+- output tensor shape `[1, 47]`; and
+- Conv, Relu, MaxPool, GlobalAveragePool, Flatten, and Gemm operators.
+
+The exported model was validated against the original PyTorch checkpoint using ONNX Runtime. Testing on the complete 18,800-image EMNIST Balanced test set produced identical classification predictions.
+
+| Validation Measure | Result |
+|---|---:|
+| PyTorch correct classifications | 16,327 / 18,800 |
+| ONNX Runtime correct classifications | 16,327 / 18,800 |
+| Classification accuracy | 86.85% |
+| Prediction agreement | 18,800 / 18,800 |
+| Maximum absolute output-score difference | 0.00002288 |
+
+The retained artifacts include:
+
+- `emnist_compact_cnn.onnx` — Exported CNN model.
+- `emnist_onnx_validation.csv` — Full test-set prediction comparison.
+- `onnx_emnist_model_creation.png` — Initial ONNX export and numerical verification.
+- `onnx_emnist_model_validation.webp` — Full test-set validation results.
+
+The corresponding export script is maintained in `EMNIST-Models-Code`. The reproducibility notebook also documents the export and validation procedure.
+
+The exported ONNX model provides the common floating-point CNN for subsequent Unity implementations. Platform-specific inference accuracy, latency, throughput, memory, power, and camera measurements are documented in their respective implementation branches.
 
 # Experimental Screenshots
 
@@ -235,6 +272,8 @@ These include:
 - `emnist_cnn2_train_result.png`
 - `emnist_compact_smoke_test.png`
 - `emnist_compact_train_result.png`
+- `onnx_emnist_model_creation.png`
+- `onnx_emnist_model_validation.webp`
 
 Smoke-test screenshots document initial execution checks rather than final classification results.
 
@@ -267,6 +306,8 @@ The associated training scripts are available in `EMNIST-Models-Code`.
 Retraining may produce different numerical parameters or classification results depending on the software environment and training configuration. The retained checkpoints preserve the trained model instances used in the documented experiments.
 
 The reference software results remain separate from subsequent FPGA classification accuracy, integer arithmetic verification, hardware resource utilization, inference latency, and power measurements.
+
+The selected compact CNN checkpoint can also be used to reproduce the ONNX export and compare its predictions against the PyTorch reference model without retraining.
 
 ---
 
