@@ -27,7 +27,7 @@ The major branch groups are:
 ```
 Model Preparation
     ├── MNIST model creation and export
-    └── EMNIST Balanced model training, validation, and selection
+    └── EMNIST Balanced model training, selection, ONNX export, and validation
 
 FPGA Camera Setup
     └── Camera-only FPGA configuration and validation
@@ -167,9 +167,9 @@ The compact CNN was selected following experiments with fully connected networks
 
 Entry point for the selected EMNIST Balanced reference model.
 
-This branch contains the trained compact CNN checkpoint and training summary and provides navigation to the model-development branches.
+This branch contains the selected compact CNN checkpoint (`best_cnn_checkpoint_compact.pt`), the training summary (`training_summary_compact.json`), and the validated Unity-compatible ONNX model (`emnist_compact_cnn.onnx`). It provides navigation to the model-development branches.
 
-The reference model is preserved in PyTorch format. Additional representations, including a Unity-compatible ONNX model, may be added as implementation work progresses.
+The ONNX model preserves the selected float32 CNN architecture and parameters without retraining or quantization. The FPGA implementation uses a separate hardware-specific integer representation.
 
 ## `EMNIST-Models-Code`
 
@@ -180,8 +180,10 @@ Contains the Python source used for:
 - reference CNN training;
 - improved CNN training;
 - compact CNN development;
-- model validation and comparison; and
-- preliminary quantization evaluation.
+- model validation and comparison;
+- preliminary quantization evaluation;
+- compact CNN export and validation using `export_emnist_compact_onnx.py`; and
+- Unity test-data generation using `export_emnist_single_test.py` and `export_emnist_all_test.py`.
 
 The original EMNIST dataset is referenced through the official NIST source rather than duplicated in the repository.
 
@@ -196,10 +198,20 @@ Contains the reproducibility notebook and supporting artifacts documenting:
 - saved model checkpoints;
 - classification accuracy and confusion matrices;
 - model-selection comparisons;
-- preliminary quantization results; and
+- preliminary quantization results;
+- exported ONNX model and `emnist_onnx_validation.csv`;
+- ONNX export and full-test-set validation screenshots; and
 - experimental screenshots.
 
-The notebook documents the progression from initial models to the selected compact CNN and preserves the evidence supporting model selection.
+The updated model-development notebook documents the progression from initial models to the selected compact CNN, its ONNX export, and the evidence supporting model selection and numerical validation.
+
+### Selected EMNIST ONNX model
+
+The compact CNN was exported from `best_cnn_checkpoint_compact.pt` to `emnist_compact_cnn.onnx` using ONNX opset 13 (IR version 7). Its float32 input is `[1, 1, 28, 28]` and output is `[1, 47]`. The model uses Conv, Relu, MaxPool, GlobalAveragePool, Flatten, and Gemm operators.
+
+The selected checkpoint and ONNX Runtime produced identical predictions on all **18,800** official EMNIST Balanced test images, each achieving **16,327/18,800 (86.85%)** accuracy. The maximum absolute output-score difference was approximately **2.2888 × 10⁻⁵**. The notebook/data branch retains `emnist_onnx_validation.csv` and the export and validation screenshots (`onnx_emnist_model_creation.png` and `onnx_emnist_model_validation.webp`); the code branch retains the exporter.
+
+The official test-set export corrects raw IDX orientation once and normalizes pixels to `[0, 1]` before creating Unity-compatible image and label files. This preprocessing is separate from any orientation adjustment needed for live-camera images.
 
 The EMNIST model-development branches are separate from the subsequent FPGA and Unity implementation branches. Hardware-specific integer inference, Verilog implementation, Unity integration, and performance measurements are documented in their respective workflows.
 
@@ -953,9 +965,9 @@ The notebooks document these relationships so that the repository reflects the a
 
 The repository documents the **MNIST cross-platform implementation and evaluation workflow**, including FPGA, Windows PC, Meta Quest 3S, local and cloud-assisted inference, and security evaluation.
 
-The repository also documents **EMNIST Balanced model development, local FPGA inference, FPGA cloud-assisted inference, live camera validation, controlled measurements, and the deployed EMNIST Cloud Run service**. The selected compact CNN and its reference model remain in the EMNIST model branches; implementation-specific sources and evidence are maintained in the corresponding FPGA and cloud branches.
+The repository also documents **EMNIST Balanced model development, ONNX export and numerical validation, local FPGA inference, FPGA cloud-assisted inference, live camera validation, controlled measurements, and the deployed EMNIST Cloud Run service**. The selected PyTorch checkpoint and validated ONNX model are preserved in the EMNIST model branches; implementation-specific sources and evidence are maintained in their corresponding FPGA and cloud branches.
 
-EMNIST Unity implementations and subsequent SVHN and CIFAR-10 experiments may be incorporated using the same organization as work progresses.
+Local EMNIST Unity Windows PC CPU and GPUCompute implementation and measurements have been completed; their implementation code, benchmark evidence, and notebook documentation can be incorporated in dedicated branches without duplicating the model-development artifacts. Meta Quest 3S and cloud-assisted EMNIST Unity work follows the existing implementation organization. Subsequent SVHN and CIFAR-10 experiments may be incorporated as work progresses.
 
 ---
 
