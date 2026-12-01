@@ -8,7 +8,7 @@ The EMNIST experiments extended the original MNIST classification task from hand
 
 The model-development process evaluated fully connected neural networks and convolutional neural networks (CNNs) before selecting a compact CNN for subsequent FPGA and Unity implementations.
 
-This branch contains the model-development code. Training outputs, experimental notebooks, accuracy results, and supporting data are maintained separately in the corresponding notebook and data branch.
+This branch contains the model-development and model-export code. Training outputs, experimental notebooks, accuracy results, exported model artifacts, and supporting data are maintained separately in the corresponding notebook and data branch.
 
 ---
 
@@ -137,6 +137,61 @@ The selected trained model provides the reference for the subsequent FPGA and Un
 
 ---
 
+# ONNX Export and Unity Test Data Preparation
+
+The selected compact CNN was exported to ONNX for execution through Unity Inference Engine on Windows PC and Meta Quest 3S.
+
+The export uses the trained `best_cnn_checkpoint_compact.pt` checkpoint without retraining or quantization.
+
+The associated scripts include:
+
+- `export_emnist_compact_onnx.py` — Exports the selected compact CNN to ONNX and validates its predictions against the PyTorch reference model.
+- `export_emnist_single_test.py` — Exports one official EMNIST Balanced test image and its label for the existing Unity single-image classification workflow.
+- `export_emnist_all_test.py` — Exports the complete 18,800-image official test set into Unity-compatible binary image and label files.
+
+## ONNX Model Export
+
+The exported model, `emnist_compact_cnn.onnx`, preserves the original compact CNN architecture and float32 parameters.
+
+The ONNX model uses:
+
+- Opset 13 and IR version 7;
+- input tensor shape `[1, 1, 28, 28]`;
+- output tensor shape `[1, 47]`; and
+- Conv, Relu, MaxPool, GlobalAveragePool, Flatten, and Gemm operators.
+
+The export script checks the model structure and compares PyTorch predictions with ONNX Runtime.
+
+Validation using the complete official EMNIST Balanced test set produced:
+
+```text
+PyTorch accuracy:     16,327 / 18,800
+ONNX Runtime accuracy: 16,327 / 18,800
+Prediction agreement: 18,800 / 18,800
+Maximum absolute output-score difference: 0.00002288
+```
+
+The exported ONNX model, validation CSV, screenshots, and reproducibility notebook are maintained in the corresponding notebook and data branch.
+
+## Unity Test Data Export
+
+The single-image and full-test-set export scripts preserve the preprocessing used during compact CNN training.
+
+The scripts transpose the original EMNIST IDX images once, normalize pixel values to the range 0–1, and preserve the official test-set ordering and class labels.
+
+The single-image exporter creates a text file containing the expected class and 784 normalized pixel values. The full-test-set exporter generates:
+
+- `emnist_test_images.bytes` — 18,800 images stored as little-endian float32 pixel values.
+- `emnist_test_labels.bytes` — 18,800 uint8 class labels.
+
+These files support the existing Unity `TextAsset` workflow.
+
+The exported images are already correctly oriented and normalized. No additional transpose or normalization is applied when loading the controlled test data in Unity.
+
+The data-export scripts prepare inputs for subsequent Unity evaluation. Unity inference and performance measurements are documented separately in the platform-specific implementation branches.
+
+---
+
 # Model Preparation and Supporting Scripts
 
 The following scripts support dataset preparation and model evaluation:
@@ -162,7 +217,9 @@ Primary dependencies include:
 - PyTorch; and
 - Matplotlib.
 
-The corresponding `requirements.txt` identifies the software packages required by the model-development scripts.
+ONNX export and numerical validation additionally require ONNX and ONNX Runtime.
+
+The corresponding `requirements.txt` identifies the software packages required by the model-development scripts. The ONNX export dependencies should also be installed when running the conversion and validation procedure.
 
 The CNN training scripts used AdamW optimization, validation-based checkpoint selection, and limited image augmentation.
 
@@ -180,7 +237,9 @@ The corresponding notebook and data branch preserves:
 - confusion matrices;
 - model comparisons;
 - quantization comparison results;
-- supporting experimental figures; and
+- the exported compact CNN ONNX model;
+- ONNX Runtime validation results;
+- supporting experimental figures and screenshots; and
 - reproducibility notebooks.
 
 The selected compact CNN checkpoint is retained with the model artifacts so that the FPGA and Unity implementations can use the same trained parameters.
@@ -219,9 +278,11 @@ The FPGA implementation code, converted parameters, test vectors, Vivado configu
 
 ## Unity Implementation
 
-The Unity implementation adapts the trained CNN for execution on the Windows PC and Meta Quest 3S.
+The Unity implementation uses the exported ONNX model for local inference on Windows PC and Meta Quest 3S through Unity Inference Engine.
 
-The corresponding branches document model conversion, Unity integration, CPU and GPU inference, and platform-specific evaluation.
+The corresponding branches document Unity integration, CPU and GPU inference, controlled classification accuracy, and platform-specific performance evaluation.
+
+The Unity implementations reuse the selected compact CNN without retraining. The ONNX conversion and test-data export scripts in this branch support reproducibility of the Unity experiments.
 
 These implementation branches reference the model-development work rather than duplicating the original training experiments.
 
@@ -233,9 +294,13 @@ The scripts preserve the development progression from fully connected models to 
 
 Some scripts represent earlier experiments rather than the final model. They are included to document the architecture-selection process.
 
-Model training, validation, and hardware adaptation represent separate experimental stages. Numerical precision comparisons performed during model selection should not be interpreted as completed FPGA inference measurements.
+The ONNX export uses the selected trained checkpoint and provides numerical comparison against the PyTorch reference model. The official EMNIST test files are required to reproduce full-test-set validation.
 
-The experimental notebooks and data branch provides the corresponding results and supporting evidence.
+The Unity test-data export scripts preserve the official test-set ordering and perform the required image orientation correction and normalization before Unity imports the data.
+
+Model training, validation, ONNX conversion, and hardware adaptation represent separate experimental stages. Numerical precision comparisons performed during model selection should not be interpreted as completed FPGA inference measurements.
+
+The experimental notebook and data branch provides the corresponding results and supporting evidence.
 
 ---
 
@@ -247,6 +312,8 @@ This branch contains:
 - fully connected model training scripts;
 - CNN training scripts;
 - model comparison code;
+- ONNX model export and validation code;
+- Unity single-image and full-test-set export scripts;
 - supporting software dependencies; and
 - the EMNIST Balanced class example figure.
 
@@ -254,6 +321,7 @@ This branch does not contain:
 
 - original EMNIST dataset files;
 - complete training output directories;
+- exported ONNX model artifacts and validation results;
 - FPGA Verilog source;
 - Vivado project files;
 - hardware-specific integer inference implementations;
@@ -266,9 +334,9 @@ These materials are maintained in their respective repository branches.
 
 # Dissertation Context
 
-This branch supports the EMNIST model development and validation described in the dissertation methodology and results chapters.
+This branch supports the EMNIST model development, validation, and model preparation described in the dissertation methodology and results chapters.
 
-The repository preserves the source code used to develop the reference models.
+The repository preserves the source code used to develop the reference models and prepare the selected CNN for Unity implementation.
 
 The dissertation provides the formal discussion of model selection, classification accuracy, computational requirements, implementation differences, and cross-platform performance comparisons.
 
