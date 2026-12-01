@@ -1,0 +1,11 @@
+EMNIST Balanced Throughput Benchmark
+Platform,Windows PC
+Backend,GPUCompute
+Dataset Images,18800
+Warmup Runs,50
+Measured Runs,10000
+
+Metric,Value
+Elapsed Seconds,2.180804
+Throughput Images/sec,4585.464
+Average Time Per Inference ms,0.218080
