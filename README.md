@@ -49,6 +49,11 @@ Unity MNIST Implementation
     ├── Local Meta Quest 3S
     └── Cloud PC / Quest 3S
 
+Unity EMNIST Implementation
+    ├── Local Windows PC code and experiments
+    ├── Local Meta Quest 3S code and experiments
+    └── Cloud-assisted Windows PC / Quest 3S code and experiments
+
 Cloud Infrastructure
     ├── MNIST Cloud Run service
     └── EMNIST Balanced Cloud Run service
@@ -579,6 +584,44 @@ This result is kept distinct from the 10,000-image local model validation result
 
 ---
 
+# Unity EMNIST Implementation
+
+The EMNIST Balanced Unity implementation extends the established MNIST Unity PC and Quest 3S workflows to the selected **47-class compact CNN**. The Windows PC and Quest scenes, camera processing, test procedures, and application-level measurements were adapted rather than rebuilt. The validated ONNX model, `emnist_compact_cnn.onnx`, is maintained with the EMNIST model assets and reused by the local Unity implementations. The cloud clients instead submit the prepared input to the separately deployed EMNIST Cloud Run service.
+
+## `emnist-unity`
+
+Entry point for the EMNIST Balanced Unity experiments. This branch summarizes local CPU/GPUCompute and cloud-assisted execution on Windows PC and Meta Quest 3S and provides navigation to the implementation and evidence branches.
+
+## Local Windows PC
+
+### `EMNIST-Unity-Local-PC-Code`
+
+Contains the shared EMNIST Unity inference code and ONNX model integration used for Windows CPU and GPUCompute execution and reused by the local Quest implementation. The existing MNIST Unity project supplies the underlying scene and benchmarking framework.
+
+### `EMNIST-Unity-Local-PC-Data-And-Notebook`
+
+Contains the Windows local CPU/GPUCompute results and reproducibility notebook, including controlled model validation, inference latency and throughput, camera classification and benchmarking, memory snapshots, power observations, and screenshots. The selected model achieved **16,327/18,800 correct (86.85%)** on the official test set. This full-dataset reference is distinct from the 1,000-image cloud benchmark.
+
+## Local Meta Quest 3S
+
+### `emnist-unity-quest-local-code-data-and-notebook`
+
+Combines Quest-specific local camera scripts, an [implementation and measurements notebook](https://github.com/kjstacey/J00287507-Dissertation-AI-on-the-Edge/blob/emnist-unity-quest-local-code-data-and-notebook/EMNIST_Unity_Local_Quest_Implementation_and_Measurements.ipynb), CPU/GPUCompute camera benchmarking, OVR Metrics CSV logs, and screenshot evidence. It reuses the shared EMNIST PC model and scripts rather than duplicating the Unity project.
+
+In formal untethered camera testing, CPU and GPUCompute frozen-camera mean latencies were **0.3800 ms** and **1.3567 ms**, respectively. End-to-end means were **4.1000 ms** and **4.7121 ms**; live throughput was **38.50** and **39.29 predictions/s**. These camera and runtime measurements do not constitute an independent 18,800-image Quest accuracy evaluation.
+
+## Cloud-assisted Windows PC and Meta Quest 3S
+
+### `emnist-unity-cloud-code-data-and-notebook`
+
+Combines the adapted EMNIST cloud-client scripts, Windows and Quest camera classification, controlled request benchmarking, an [implementation and measurements notebook](https://github.com/kjstacey/J00287507-Dissertation-AI-on-the-Edge/blob/emnist-unity-cloud-code-data-and-notebook/EMNIST_Unity_Cloud_Implementation_and_Measurements.ipynb), benchmark CSVs, system-resource observations, and camera/benchmark screenshots. The cloud client sends **784 raw grayscale bytes** to the EMNIST Cloud Run `/predict` endpoint and receives a predicted class. The established Unity scenes and shared client assets are referenced from their existing implementations.
+
+The controlled cloud benchmark evaluated the **first 1,000 EMNIST Balanced test images**. Both Windows standalone and untethered Quest 3S obtained **876/1,000 correct (87.60%)** with **no failed requests**. Windows standalone averaged **48.84 ms** per HTTP round trip and **20.42 requests/s**; Quest untethered averaged **47.27 ms** and **21.08 requests/s**. Camera-based cloud benchmarks recorded mean frozen-camera latencies of **47.94 ms** (Windows) and **47.17 ms** (Quest), mean end-to-end latencies of **51.36 ms** and **69.00 ms**, and live throughput of **5.10** and **19.28 predictions/s**, respectively.
+
+The formal cloud comparison uses the Windows standalone executable and **untethered Quest runs**. Editor and tethered observations provide supplementary development evidence. Cloud request latency includes network communication and service response time rather than isolated CNN execution. Windows memory and Kill A Watt readings and Quest PSS, CPU/GPU, frame-rate, battery, and reported power observations describe different measurement scopes; see the cloud notebook for procedures and limitations. Screenshots in the notebooks are linked to their repository files rather than embedded as image data.
+
+---
+
 # Cloud Infrastructure
 
 ## `Cloud`
@@ -858,6 +901,18 @@ MNIST-Unity-Cloud-Code
 MNIST-Unity-Cloud-Data-And-Notebook
 ```
 
+## EMNIST Unity (local and cloud-assisted)
+
+```text
+emnist-unity
+    ├── EMNIST-Unity-Local-PC-Code
+    ├── EMNIST-Unity-Local-PC-Data-And-Notebook
+    ├── emnist-unity-quest-local-code-data-and-notebook
+    └── emnist-unity-cloud-code-data-and-notebook
+```
+
+The local PC branch provides the shared EMNIST Unity model integration. The Quest branch documents headset-specific local execution, while the cloud branch contains the combined Windows/Quest cloud client evidence. See `Cloud` for the separate EMNIST inference service.
+
 ---
 
 ## 8. FPGA Security
@@ -940,7 +995,7 @@ Contain:
 - videos; and
 - other experimental evidence.
 
-Entry-point branches such as `MNIST-Models`, `EMNIST-Models`, `FPGA-Camera-Setup`, `MNIST-FPGA`, and `MNIST-Unity` provide navigation or packaged artifacts without duplicating every development file.
+Entry-point branches such as `MNIST-Models`, `EMNIST-Models`, `FPGA-Camera-Setup`, `MNIST-FPGA`, `MNIST-Unity`, and `emnist-unity` provide navigation or packaged artifacts without duplicating every development file. For EMNIST Unity, the local Quest and cloud-assisted implementations combine code, data, and notebooks within their respective branches.
 
 ---
 
@@ -965,9 +1020,7 @@ The notebooks document these relationships so that the repository reflects the a
 
 The repository documents the **MNIST cross-platform implementation and evaluation workflow**, including FPGA, Windows PC, Meta Quest 3S, local and cloud-assisted inference, and security evaluation.
 
-The repository also documents **EMNIST Balanced model development, ONNX export and numerical validation, local FPGA inference, FPGA cloud-assisted inference, live camera validation, controlled measurements, and the deployed EMNIST Cloud Run service**. The selected PyTorch checkpoint and validated ONNX model are preserved in the EMNIST model branches; implementation-specific sources and evidence are maintained in their corresponding FPGA and cloud branches.
-
-Local EMNIST Unity Windows PC CPU and GPUCompute implementation and measurements have been completed; their implementation code, benchmark evidence, and notebook documentation can be incorporated in dedicated branches without duplicating the model-development artifacts. Meta Quest 3S and cloud-assisted EMNIST Unity work follows the existing implementation organization. Subsequent SVHN and CIFAR-10 experiments may be incorporated as work progresses.
+The repository also documents **EMNIST Balanced model development, ONNX export and validation, local and cloud-assisted FPGA inference, and local and cloud-assisted Unity execution on Windows PC and Meta Quest 3S**. The EMNIST Unity work includes local CPU/GPUCompute evaluation, Quest passthrough-camera classification, controlled 1,000-image cloud-request testing, camera throughput and latency, and device/resource measurements. The selected PyTorch checkpoint, validated ONNX model, separate EMNIST Cloud Run service, and implementation-specific evidence are preserved in their corresponding branches. Subsequent SVHN and CIFAR-10 experiments may be incorporated as work progresses.
 
 ---
 
