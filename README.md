@@ -1,144 +1,179 @@
+# SVHN Models Code
 
-# Machine Learning on the Edge: Dissertation Reproducibility Repository
-
-This repository contains source code, notebooks, experimental data, screenshots, logs, and supporting documentation for the dissertation:
+This branch contains the Python source code used to prepare, train, validate, and compare convolutional neural network (CNN) models for the Street View House Numbers (SVHN) dataset as part of the dissertation:
 
 **Machine Learning on the Edge: Performance and Security Evaluation of Artificial Neural Network Implementations in Embedded Systems**
 
-The repository documents the implementation and evaluation of artificial neural network inference across multiple deployment environments, including:
+The SVHN experiments extended the MNIST and EMNIST classification tasks from handwritten grayscale images to the classification of numeric digits extracted from natural RGB images.
 
-- FPGA-based local inference;
-- FPGA-assisted cloud inference;
-- Windows PC local inference;
-- Meta Quest 3S local inference;
-- Windows PC cloud-assisted inference; and
-- Meta Quest 3S cloud-assisted inference.
+The model-development process evaluated three CNN architectures before selecting a spatial CNN for subsequent FPGA and Unity implementations.
 
-The repository is organized primarily through Git branches. Branches separate model preparation, implementation code, experimental notebooks/data, camera setup, cloud integration, security evaluation, and supporting hardware documentation.
-
-This structure preserves the development and measurement workflow without requiring every branch to duplicate the same shared files.
+This branch contains the model-development and model-export code. Training outputs, experimental notebooks, accuracy results, exported model artifacts, and supporting data are maintained separately in the corresponding notebook and data branch.
 
 ---
 
-## Repository Organization
+## SVHN Dataset
 
-The major branch groups are:
+The experiments used the cropped-digit format of the SVHN dataset, which contains:
 
-```
-Model Preparation
-    ├── MNIST model creation and export
-    └── EMNIST Balanced model training, selection, ONNX export, and validation
+- 73,257 training images;
+- 26,032 test images;
+- 531,131 additional training images;
+- 10 numeric classification categories; and
+- 32 × 32 RGB images.
 
-FPGA Camera Setup
-    └── Camera-only FPGA configuration and validation
+The additional training partition was excluded from these experiments.
 
-FPGA MNIST Implementation
-    ├── Local classification
-    ├── Local live camera classification
-    ├── Cloud classification
-    └── Cloud live camera classification
+The official dataset is available at:
 
-FPGA EMNIST Implementation
-    ├── Local CNN and live camera classification
-    ├── Controlled local classification and measurement reports
-    ├── Cloud live camera classification
-    └── Cloud accuracy, speed, and continuous-inference measurements
+https://ufldl.stanford.edu/housenumbers/
 
-Unity MNIST Implementation
-    ├── Local Windows PC
-    ├── Local Meta Quest 3S
-    └── Cloud PC / Quest 3S
+The original dataset files are not included in this repository to avoid duplicating the original data.
 
-Unity EMNIST Implementation
-    ├── Local Windows PC code and experiments
-    ├── Local Meta Quest 3S code and experiments
-    └── Cloud-assisted Windows PC / Quest 3S code and experiments
+The preparation scripts verify the dataset structure, preserve the original RGB channels and spatial orientation, and convert the original label value of ten to zero.
 
-Cloud Infrastructure
-    ├── MNIST Cloud Run service
-    └── EMNIST Balanced Cloud Run service
+Unlike EMNIST, SVHN does not require spatial transposition to correct image orientation.
 
-FPGA Security Evaluation
-    └── Configuration review, vendor advisory applicability, and Vivado screenshots
+### SVHN Training Image Examples
 
-PC Security Evaluation
-    └── Windows security review, Unity advisories, and configuration screenshots
+![SVHN training image examples](train_samples.png)
 
-Cloud-Assisted Inference Security Evaluation
-    └── Client network security, HTTPS/TLS, Cloud Run access, IAM permissions, container configuration, and logging
+### SVHN Test Image Examples
 
-Meta Quest 3S Security Evaluation
-    └── Headset configuration, application permissions, development access, and security research
+![SVHN test image examples](test_samples.png)
 
-Supporting Documentation
-    └── Hardware manuals and specifications
-```
+These figures were generated during dataset inspection to verify image orientation, color representation, and label correspondence.
 
 ---
 
-# MNIST Model Preparation
+# Model Development
 
-The MNIST model branches document the shared neural network used as the starting point for the FPGA and Unity experiments.
+The SVHN experiments evaluated three CNN architectures to examine the relationship between classification accuracy, computational complexity, and anticipated FPGA implementation requirements.
+
+The model-development sequence included:
+
+```text
+SVHN Cropped-Digit Dataset
+    ↓
+Dataset Verification and Preparation
+    ↓
+Training and Validation Partitioning
+    ↓
+CNN Candidate Experiments
+    ├── Lightweight CNN
+    ├── Compact CNN
+    └── Spatial CNN
+    ↓
+Architecture Comparison
+    ↓
+Model Selection
+    ↓
+Official Test-Set Validation
+    ↓
+ONNX Export and Validation
+    ↓
+FPGA and Unity Adaptation
+```
+
+## Dataset Preparation
+
+The associated scripts include:
+
+- `inspect_svhn.py` — Verifies dataset structure, image dimensions, RGB representation, and label correspondence.
+- `svhn_data.py` — Loads and prepares the SVHN dataset for model development.
+
+A stratified 90/10 division of the official training partition produced:
+
+- 65,931 training images; and
+- 7,326 validation images.
+
+The division used a random seed of 42. The resulting indices were retained to ensure that all candidate architectures used identical training and validation partitions.
+
+The official test set remained independent of model training and architecture selection.
+
+Pixel values were normalized to the range 0–1 by dividing the original unsigned eight-bit values by 255.
+
+## CNN Experiments
+
+The associated scripts include:
+
+- `svhn_models.py` — Defines the lightweight, compact, and spatial CNN architectures.
+- `train_svhn.py` — Supports candidate model training, validation, checkpoint selection, and model comparison.
+- `evaluate_svhn.py` — Evaluates the selected trained model using the official SVHN test partition.
+
+Each candidate architecture uses three convolutional layers with ReLU activation, maximum pooling following the first two convolutional layers, average pooling, and a fully connected classification layer.
+
+The architectures differ in their convolutional channel counts and the average pooling operation preceding classification.
+
+### Candidate Architecture Comparison
+
+| Characteristic | Lightweight CNN | Compact CNN | Spatial CNN |
+|---|---:|---:|---:|
+| Input dimensions | 3 × 32 × 32 | 3 × 32 × 32 | 3 × 32 × 32 |
+| Conv1 channels | 8 | 16 | 16 |
+| Conv2 channels | 16 | 32 | 32 |
+| Conv3 channels | 32 | 64 | 64 |
+| Average pooling output | 1 × 1 | 1 × 1 | 2 × 2 |
+| Fully connected inputs | 32 | 64 | 256 |
+| Output classes | 10 | 10 | 10 |
+| Trainable parameters | 6,362 | 24,234 | 26,154 |
+| MAC operations | 811,328 | 2,802,304 | 2,804,224 |
+
+The MAC operation counts represent the convolutional and fully connected layers and exclude pooling, activation, and bias addition operations.
+
+## Training Configuration
+
+All three candidate architectures were trained using consistent experimental conditions.
+
+| Configuration | Value |
+|---|---|
+| Training epochs | 50 |
+| Batch size | 128 |
+| Optimizer | AdamW |
+| Loss function | Cross-entropy |
+| Learning rate | 0.001 |
+| Weight decay | 0.0001 |
+| Random seed | 42 |
+| Training device | CUDA |
+| PyTorch version | 2.8.0+cu126 |
+
+Training augmentation included:
+
+- rotations of up to eight degrees;
+- horizontal and vertical translations of up to eight percent of the image dimensions; and
+- scaling factors between 0.95 and 1.05.
+
+Augmentation was applied only to the training partition. Validation and test images retained their original appearance.
+
+Training and validation accuracy and loss were recorded after each epoch. The checkpoint associated with the highest validation accuracy was retained for each candidate.
+
+## Candidate Training Results
+
+| Measurement | Lightweight CNN | Compact CNN | Spatial CNN |
+|---|---:|---:|---:|
+| Training epochs | 50 | 50 | 50 |
+| Best validation epoch | 50 | 49 | 47 |
+| Best validation accuracy | 74.91% | 87.24% | 90.83% |
+| Training duration (s) | 1,195.05 | 1,303.98 | 1,355.26 |
+
+The spatial CNN achieved the highest validation accuracy while maintaining a parameter count comparable to the selected EMNIST CNN.
+
+The spatial architecture was selected for subsequent deployment experiments.
+
+---
+
+# Selected Spatial CNN
+
+The selected architecture uses three convolutional layers with 16, 32, and 64 output channels, respectively, followed by regional average pooling and a ten-class fully connected output layer.
+
+Unlike the EMNIST compact CNN, which uses global average pooling, the SVHN spatial CNN retains four regional averages from each final feature map.
+
+![Selected SVHN spatial CNN architecture](svhn_cnn_architecture.png)
 
 The model architecture is:
 
-```
-784 input values
-    ↓
-Dense 30 — sigmoid
-    ↓
-Dense 20 — sigmoid
-    ↓
-Dense 10 — sigmoid
-    ↓
-argmax prediction
-```
-
-The network contains **24,350 trainable parameters**.
-
-The validated test-set accuracy of the shared model was:
-
-```
-9663 / 10000
-96.63%
-```
-
-## `MNIST-Models`
-
-Entry point for the shared MNIST model artifacts.
-
-This branch contains packaged versions of the model used by the FPGA and Unity workflows and provides navigation to the model-development branches.
-
-## `MNIST-Models-Code`
-
-Contains the Python source used for:
-
-- model training;
-- saved weight/bias handling;
-- model validation;
-- ZyNet/FPGA parameter preparation;
-- ONNX export;
-- MNIST binary test-data generation; and
-- accuracy verification.
-
-## `MNIST-Models-Notebooks-and-Data`
-
-Contains the notebooks and supporting artifacts documenting:
-
-- historical MNIST training;
-- ZyNet/FPGA model preparation;
-- ONNX model creation;
-- model validation; and
-- generated model artifacts.
-
-# EMNIST Model Preparation
-
-The EMNIST model branches document the development and selection of a neural network for the EMNIST Balanced dataset. The dataset extends handwritten-digit recognition to 47 classes of handwritten digits and letters.
-
-The selected compact CNN architecture is:
-
 ```text
-28 × 28 × 1 input
+32 × 32 × 3 RGB Input
     ↓
 Conv 3 × 3 — 16 channels — ReLU
     ↓
@@ -150,901 +185,441 @@ Max Pool 2 × 2
     ↓
 Conv 3 × 3 — 64 channels — ReLU
     ↓
-Global Average Pooling
+Regional Average Pooling
+    4 × 4 kernel, stride 4
     ↓
-Dense 47
+64 × 2 × 2 Feature Representation
+    ↓
+Flatten — 256 Features
+    ↓
+Dense 10
     ↓
 argmax prediction
 ```
 
-The network contains **26,351 trainable parameters**.
+## Selected Architecture Specifications
 
-The validated test-set accuracy of the selected model was:
+Output dimensions are represented in channel-first order.
+
+| Layer | Output Dimensions | Trainable Parameters |
+|---|---|---:|
+| Input | 3 × 32 × 32 | 0 |
+| Conv1 and ReLU | 16 × 32 × 32 | 448 |
+| MaxPool1 | 16 × 16 × 16 | 0 |
+| Conv2 and ReLU | 32 × 16 × 16 | 4,640 |
+| MaxPool2 | 32 × 8 × 8 | 0 |
+| Conv3 and ReLU | 64 × 8 × 8 | 18,496 |
+| Regional average pooling | 64 × 2 × 2 | 0 |
+| Flatten | 256 | 0 |
+| Fully connected | 10 | 2,570 |
+| **Total** | | **26,154** |
+
+The selected model contains **26,154 trainable parameters** and requires **2,804,224 MAC operations per inference**.
+
+The regional average pooling operation divides each 8 × 8 feature map into four nonoverlapping 4 × 4 regions.
+
+This preserves limited spatial information without introducing additional convolutional layers.
+
+Compared with the compact CNN, the spatial CNN achieved an improvement of 3.59 percentage points in validation accuracy while increasing:
+
+- trainable parameters by approximately 7.92%; and
+- convolutional and fully connected MAC operations by less than 0.07%.
+
+The selected model also maintains a parameter count comparable to the EMNIST compact CNN, which contains 26,351 trainable parameters.
+
+## Reference Model Validation
+
+The selected checkpoint, `best_cnn_checkpoint_spatial.pt`, corresponds to epoch 47 of the spatial CNN training experiment.
+
+The reference model produced:
 
 ```text
-16,327 / 18,800
-86.85%
+Validation classifications:
+6,654 / 7,326
+
+Validation accuracy:
+90.83%
+
+Official test classifications:
+23,751 / 26,032
+
+Official test accuracy:
+91.24%
+
+First 1,000 test classifications:
+906 / 1,000
+
+Controlled subset accuracy:
+90.60%
 ```
 
-The compact CNN was selected following experiments with fully connected networks and larger CNN architectures. Although the improved CNN achieved higher classification accuracy, the compact model reduced computational complexity and provided a suitable starting point for FPGA implementation.
+The complete official test partition was evaluated following architecture selection.
 
-## `EMNIST-Models`
+Individual predictions and corresponding ground-truth labels were retained to support subsequent comparisons of classification accuracy and implementation fidelity.
 
-Entry point for the selected EMNIST Balanced reference model.
+The selected trained model provides the floating-point reference for the subsequent FPGA and Unity adaptations.
 
-This branch contains the selected compact CNN checkpoint (`best_cnn_checkpoint_compact.pt`), the training summary (`training_summary_compact.json`), and the validated Unity-compatible ONNX model (`emnist_compact_cnn.onnx`). It provides navigation to the model-development branches.
+---
 
-The ONNX model preserves the selected float32 CNN architecture and parameters without retraining or quantization. The FPGA implementation uses a separate hardware-specific integer representation.
+# ONNX Export and Deployment Test Data Preparation
 
-## `EMNIST-Models-Code`
+The selected spatial CNN was exported to ONNX for subsequent execution through Unity Inference Engine on Windows PC and Meta Quest 3S and for cloud-assisted inference.
 
-Contains the Python source used for:
+The export uses the trained `best_cnn_checkpoint_spatial.pt` checkpoint without retraining or quantization.
 
-- dataset verification and orientation correction;
-- fully connected model training;
-- reference CNN training;
-- improved CNN training;
-- compact CNN development;
-- model validation and comparison;
-- preliminary quantization evaluation;
-- compact CNN export and validation using `export_emnist_compact_onnx.py`; and
-- Unity test-data generation using `export_emnist_single_test.py` and `export_emnist_all_test.py`.
+The associated scripts include:
 
-The original EMNIST dataset is referenced through the official NIST source rather than duplicated in the repository.
+- `export_svhn_onnx.py` — Exports the selected spatial CNN to ONNX.
+- `validate_svhn_onnx.py` — Validates the exported model against the PyTorch reference model.
+- `export_svhn_test_data.py` — Exports the official test dataset and controlled benchmarking subset into binary image, label, and reference prediction files.
 
-## `EMNIST-Models-Data-and-Notebook`
+## ONNX Model Export
 
-Contains the reproducibility notebook and supporting artifacts documenting:
+The exported model, `svhn_spatial_cnn.onnx`, preserves the selected spatial CNN architecture and float32 parameters.
 
-- dataset verification;
-- historical fully connected network experiments;
-- CNN model development;
+The ONNX model uses:
+
+- operator set version 13;
+- input tensor shape `[1, 3, 32, 32]`;
+- output tensor shape `[1, 10]`;
+- channel-first RGB input ordering; and
+- floating-point classification scores.
+
+Input pixels are normalized to the range 0–1 before inference.
+
+## ONNX Model Validation
+
+Validation using the complete official SVHN test partition produced:
+
+```text
+PyTorch correct classifications:
+23,751 / 26,032
+
+ONNX Runtime correct classifications:
+23,751 / 26,032
+
+PyTorch accuracy:
+91.2377%
+
+ONNX Runtime accuracy:
+91.2377%
+
+Prediction agreement:
+26,032 / 26,032 (100%)
+
+Maximum absolute output-score difference:
+0.0000152587890625
+
+Mean absolute output-score difference:
+0.000001078083939
+```
+
+The small numerical differences between the floating-point classification scores did not alter the predicted classification of any test image.
+
+The ONNX model, validation results, prediction arrays, and reproducibility notebook are maintained in the corresponding notebook and data branch.
+
+## Binary Test Data Export
+
+The test-data export script preserves the original image orientation, RGB channels, official test-set ordering, and class labels.
+
+Unlike the EMNIST Unity-specific float32 test-data representation, the SVHN binary export retains the original unsigned eight-bit RGB pixel values.
+
+This provides a common input representation for subsequent FPGA, Unity, and cloud-assisted implementations.
+
+Each image contains:
+
+```text
+32 × 32 × 3 = 3,072 bytes
+```
+
+The complete official test partition contains 26,032 images.
+
+A separate controlled benchmarking subset contains the first 1,000 images in their original dataset order.
+
+The exported files include:
+
+| File | Records | Size (bytes) |
+|---|---:|---:|
+| `svhn_full_images.bin` | 26,032 | 79,970,304 |
+| `svhn_full_labels.bin` | 26,032 | 26,032 |
+| `svhn_full_reference_predictions.bin` | 26,032 | 26,032 |
+| `svhn_first1000_images.bin` | 1,000 | 3,072,000 |
+| `svhn_first1000_labels.bin` | 1,000 | 1,000 |
+| `svhn_first1000_reference_predictions.bin` | 1,000 | 1,000 |
+
+### Binary Data Format
+
+| Property | Specification |
+|---|---|
+| Image dimensions | 32 × 32 |
+| Color channels | RGB |
+| Pixel representation | uint8 |
+| Pixel range | 0–255 |
+| Image layout | NHWC |
+| Pixel ordering | Row-major, top row first |
+| Channel ordering | Interleaved RGB |
+| Bytes per image | 3,072 |
+| Label representation | uint8 |
+| Class range | 0–9 |
+
+The image bytes are organized as:
+
+```text
+R0 G0 B0 R1 G1 B1 R2 G2 B2 ...
+```
+
+The floating-point reference model requires conversion from interleaved RGB ordering to channel-first ordering and normalization by 255.
+
+No spatial rotation, flipping, transposition, or grayscale conversion is required.
+
+The export script also generates `svhn_test_manifest.json`, which records image dimensions, data ordering, file sizes, record counts, and SHA-256 checksums.
+
+The exported binary files and manifest are maintained separately from the model-development source code.
+
+---
+
+# Software Environment
+
+Model development used Python and supporting numerical and machine learning libraries.
+
+Primary dependencies include:
+
+- Python;
+- NumPy;
+- SciPy;
+- PyTorch;
+- Torchvision;
+- Scikit-learn;
+- Matplotlib; and
+- Pillow.
+
+ONNX export and numerical validation additionally require ONNX and ONNX Runtime.
+
+The software environment is documented in:
+
+- `requirementsFPGA.txt` — Software dependencies associated with model development and FPGA preparation.
+- `requirementsOnnx.txt` — Software dependencies associated with ONNX export and validation.
+
+The model-development environment used Python 3.12 and PyTorch 2.8.0 with CUDA 12.6 support.
+
+CUDA acceleration was used during candidate model training. CPU-based inference was used for the floating-point reference and ONNX validation procedures.
+
+---
+
+# Reproducing Model Development
+
+The original SVHN dataset files must be obtained separately and placed in the expected data directory.
+
+```text
+data/
+├── train_32x32.mat
+└── test_32x32.mat
+```
+
+The additional SVHN training partition is not required.
+
+## Dataset Verification
+
+```bash
+python inspect_svhn.py
+```
+
+## Compact CNN Training
+
+```bash
+python train_svhn.py --models compact --epochs 50
+```
+
+## Spatial CNN Training
+
+```bash
+python train_svhn.py --models spatial --epochs 50 --output outputs_spatial
+```
+
+## Lightweight CNN Training
+
+```bash
+python train_svhn.py --models lightweight --epochs 50 --output outputs_lightweight
+```
+
+Separate output directories preserve the training configuration, dataset indices, checkpoints, learning histories, and model comparison results for each experiment.
+
+## Selected Model Evaluation
+
+```bash
+python evaluate_svhn.py --checkpoint outputs_spatial/best_cnn_checkpoint_spatial.pt
+```
+
+## ONNX Export
+
+```bash
+python export_svhn_onnx.py
+```
+
+## ONNX Validation
+
+```bash
+python validate_svhn_onnx.py
+```
+
+## Binary Test Data Export
+
+```bash
+python export_svhn_test_data.py
+```
+
+The ONNX export and validation scripts require the selected trained spatial CNN checkpoint.
+
+The test-data export procedure requires the official SVHN test partition and the corresponding reference predictions.
+
+---
+
+# Model Artifacts and Experimental Data
+
+This code branch does not duplicate the complete training output directories.
+
+The corresponding notebook and data branch preserves the model-development artifacts, including:
+
 - training and validation histories;
-- saved model checkpoints;
-- classification accuracy and confusion matrices;
-- model-selection comparisons;
-- preliminary quantization results;
-- exported ONNX model and `emnist_onnx_validation.csv`;
-- ONNX export and full-test-set validation screenshots; and
-- experimental screenshots.
+- candidate model checkpoints;
+- training configurations;
+- training and validation partition indices;
+- model comparison results;
+- official test classification results;
+- individual reference predictions;
+- the selected spatial CNN ONNX model;
+- ONNX Runtime validation results;
+- binary test-data specifications and manifests;
+- supporting experimental figures and screenshots; and
+- reproducibility notebooks.
 
-The updated model-development notebook documents the progression from initial models to the selected compact CNN, its ONNX export, and the evidence supporting model selection and numerical validation.
+The selected spatial CNN checkpoint is retained with the model artifacts so that subsequent platform implementations can use the same trained parameters.
 
-### Selected EMNIST ONNX model
-
-The compact CNN was exported from `best_cnn_checkpoint_compact.pt` to `emnist_compact_cnn.onnx` using ONNX opset 13 (IR version 7). Its float32 input is `[1, 1, 28, 28]` and output is `[1, 47]`. The model uses Conv, Relu, MaxPool, GlobalAveragePool, Flatten, and Gemm operators.
-
-The selected checkpoint and ONNX Runtime produced identical predictions on all **18,800** official EMNIST Balanced test images, each achieving **16,327/18,800 (86.85%)** accuracy. The maximum absolute output-score difference was approximately **2.2888 × 10⁻⁵**. The notebook/data branch retains `emnist_onnx_validation.csv` and the export and validation screenshots (`onnx_emnist_model_creation.png` and `onnx_emnist_model_validation.webp`); the code branch retains the exporter.
-
-The official test-set export corrects raw IDX orientation once and normalizes pixels to `[0, 1]` before creating Unity-compatible image and label files. This preprocessing is separate from any orientation adjustment needed for live-camera images.
-
-The EMNIST model-development branches are separate from the subsequent FPGA and Unity implementation branches. Hardware-specific integer inference, Verilog implementation, Unity integration, and performance measurements are documented in their respective workflows.
+The original SVHN dataset is obtained separately from the official dataset source.
 
 ---
 
-# FPGA Camera Setup
+# Subsequent Implementation
 
-The FPGA camera branches document the camera-only hardware pipeline used before neural-network inference was added.
+The selected spatial CNN serves as the reference model for the FPGA, Unity, and cloud-assisted experiments.
 
-The baseline camera path is:
+## FPGA Implementation
 
-```
-OV7670 Camera
-    ↓
-Camera Configuration
-    ↓
-Pixel Capture
-    ↓
-Frame BRAM
-    ↓
-VGA Output
-```
+The FPGA implementation adapts the selected spatial CNN to the ZedBoard's programmable logic.
 
-This baseline intentionally excludes MNIST preprocessing, classification, cloud communication, and benchmark logic.
-
-## `FPGA-Camera-Setup`
-
-Entry point for the camera-only FPGA implementation.
-
-Includes the packaged Vivado project used as the baseline for later FPGA work.
-
-## `FPGA-Camera-Setup-Code`
-
-Contains the camera-related FPGA source files, including the VHDL and configuration files required for:
-
-- OV7670 camera configuration;
-- pixel capture;
-- frame-buffer storage;
-- VGA display; and
-- ZedBoard pin configuration.
-
-## `FPGA-Camera-Setup-Notebook-and-Data`
-
-Contains the notebook and visual evidence documenting:
-
-- camera wiring;
-- FPGA configuration;
-- camera debugging;
-- progressive VGA output validation; and
-- the final working camera pipeline.
-
----
-
-# FPGA MNIST Implementation
-
-The FPGA branches document local and cloud-assisted MNIST classification using the FPGA camera and model implementation.
-
-## `MNIST-FPGA`
-
-Entry point for the FPGA MNIST implementation.
-
-This branch connects the model, camera, local-classification, live-classification, and cloud-classification workflows.
-
----
-
-## FPGA Local Classification
-
-### `MNIST-FPGA-Local-Classification-Measurement-Code`
-
-Contains the source used for controlled FPGA local-classification measurements.
-
-### `MNIST-FPGA-Local-Classification-Measurement-Notebook-and-Data`
-
-Contains the corresponding measurement notebook, benchmark results, screenshots, logs, and supporting data.
-
----
-
-## FPGA Live Local Classification
-
-### `MNIST-FPGA-Live-Classification-Code`
-
-Contains the FPGA source used for live camera-to-local-classification operation.
-
-### `MNIST-FPGA-Live-Classification-Notebook-and-Data`
-
-Documents the live local-classification workflow and supporting experimental evidence.
-
----
-
-## FPGA Cloud Classification
-
-### `MNIST-FPGA-Cloud-Classification-Measurement-Code`
-
-Contains the FPGA/cloud client implementation used for controlled cloud-assisted classification measurements.
-
-### `MNIST-FPGA-Cloud-Classification-Measurement-Notebook-and-Data`
-
-Contains the controlled FPGA cloud benchmark documentation and experimental data.
-
----
-
-## FPGA Cloud Live Classification
-
-### `MNIST-FPGA-Cloud-Live-Classification-Code`
-
-Contains the FPGA/cloud implementation used for live camera-based cloud classification.
-
-### `MNIST-FPGA-Cloud-Live-Classification-Notebook-and-Data`
-
-Contains the live cloud-classification notebook, measurements, screenshots, and supporting data.
-
----
-
-# FPGA EMNIST Implementation
-
-The EMNIST Balanced implementation extended the established MNIST FPGA camera, memory, and cloud-communication workflows to a compact CNN with 47 output classes. The ZedBoard Rev. E was used for both autonomous inference in programmable logic and cloud-assisted classification through the Zynq ARM processing system and Google Cloud Run. Supporting camera modules and test-data generation files are referenced from their existing branches rather than duplicated.
-
-## `EMNIST-FPGA`
-
-Entry point for the EMNIST FPGA experiments, linking the local CNN, live-camera, controlled benchmarking, and cloud-assisted workflows.
-
-## Local FPGA CNN and live camera
-
-### `EMNIST-FPGA-Live-Classification-Code`
-
-Contains the local CNN hardware modules, trained parameter memory files, FPGA sources, and bitstream used for autonomous EMNIST classification.
-
-### `EMNIST-FPGA-Live-Classification-Notebook-and-Data`
-
-Contains simulation and ILA verification, development documentation, Vivado evidence, and recorded live-camera classification demonstrations.
-
-## Local FPGA controlled measurement
-
-### `EMNIST-FPGA-Local-Classification-Measurements-Code`
-
-Contains the controlled local FPGA implementations, 100-image-block test ROM and expected-label data, ROM-generation script, bitstreams, and relevant implementation reports and measurement evidence. The same generated EMNIST test data is reused in cloud measurement configurations.
-
-### Local FPGA measurement reports
-
-The additional EMNIST local FPGA measurement-report branch preserves routed power, timing, route-status, and utilization evidence for the baseline hardware configuration. The measurement code and reports use their separate branch documentation for exact filenames and build conditions.
-
-## Cloud-assisted live camera classification
-
-### `EMNIST-FPGA-Cloud-Live-Classification-Code`
-
-Contains the modified top-level VHDL, FPGA bitstream, Vivado block-design Tcl, and ARM SDK `main.c` and `tcp_client.c` used for the camera-to-cloud proof of concept.
-
-### `EMNIST-FPGA-Cloud-Live-Classification-Notebook-and-Data`
-
-Contains the implementation notebook, Vivado block and RTL schematics, troubleshooting record, and videos documenting the successful live classification of a handwritten **F**. The live demonstration provides functional evidence rather than controlled accuracy data.
-
-## Cloud-assisted controlled measurement
-
-### `EMNIST-FPGA-Cloud-Classification-Measurement-Code`
-
-Contains separate speed/accuracy and continuous-inference configurations, including their bitstreams, top-level VHDL, SDK source variants, block-design Tcl, and development notebook. The latter configuration repeatedly sends prepared images to the cloud during sustained power observations.
-
-### `EMNIST-FPGA-Cloud-Classification-Measurement-Notebook-and-Data`
-
-Contains consolidated SDK logs, formal and validation CSV records, run summaries, analysis notebook, Vivado reports for speed, live, and continuous configurations, and photographs/videos documenting classification, connection behavior, and physical power conditions.
-
-The controlled FPGA cloud evaluation used **1,000 distinct EMNIST Balanced images**, processed in ten blocks of 100 with three accepted formal runs per block. It recorded **876/1,000 correct classifications (87.60%)**, **3,000 formal cloud requests**, a mean request latency of **62.659 ms**, and an effective throughput of **14.241 classifications/s**. The local FPGA accuracy on the same image subset was **87.2%**. Formal client-observed request timing is distinct from local inference latency and from Cloud Run observability metrics. The cloud server and its deployment assets are documented in `Cloud`.
-
----
-
-# Unity MNIST Implementation
-
-The Unity branches document MNIST inference on Windows PC and Meta Quest 3S.
-
-The Unity work is divided into local and cloud-assisted execution.
-
-## `MNIST-Unity`
-
-Entry point for the Unity MNIST implementation.
-
-This branch serves as the navigation layer for the PC, Quest, and cloud Unity experiments.
-
----
-
-# Local Windows PC
-
-The PC implementation uses Unity Inference Engine to execute the ONNX model locally.
-
-Two backends were tested:
-
-```
-BackendType.CPU
-BackendType.GPUCompute
-```
-
-## `MNIST-Unity-Local-PC-Code`
-
-Contains the Unity source used for local Windows inference, including:
-
-- Unity scene;
-- C# benchmark scripts;
-- local camera pipeline;
-- ONNX model asset; and
-- MNIST test binaries.
-
-The same project was reused across CPU and GPU testing by changing the active inference backend and benchmark configuration.
-
-## `MNIST-Unity-Local-PC-Data-And-Notebook`
-
-Contains:
-
-- Unity project setup documentation;
-- CPU/GPU benchmark documentation;
-- accuracy evidence;
-- latency results;
-- throughput results;
-- process-memory evidence;
-- camera benchmarks;
-- power-measurement evidence;
-- screenshots; and
-- videos.
-
----
-
-# Local Meta Quest 3S
-
-The Quest implementation extends the working PC Unity project rather than recreating it from scratch.
-
-The Quest-specific changes include:
-
-```
-Windows build
-    → Android / Quest build
-
-WebCamTexture
-    → PassthroughCameraAccess
-
-Desktop Main Camera
-    → Meta XR rig
-
-Mouse interaction
-    → XR poke and ray interaction
-```
-
-## `MNIST-Unity-Local-Quest3S-Code`
-
-Contains the Quest-specific code delta:
-
-- `QuestCameraMNISTInference.cs`;
-- `QuestCameraPreview.cs`;
-- `SecondScene.unity`;
-- Unity metadata files; and
-- the Quest-enabled package manifest.
-
-The shared PC model and benchmark assets are referenced from the local PC implementation rather than duplicated.
-
-## `MNIST-Unity-Local-Quest3S-Data-And-Notebook`
-
-Contains:
-
-- PC-to-Quest conversion documentation;
-- Android build configuration;
-- Meta XR SDK setup;
-- XR rig configuration;
-- Canvas conversion;
-- poke and ray interaction;
-- MQDH deployment workflow;
-- GPU benchmarks;
-- CPU benchmarks;
-- tethered testing;
-- untethered testing;
-- OVR Metrics logs; and
-- Quest benchmark screenshots.
-
-The local Quest benchmark sequence includes:
-
-```
-GPU tethered
-GPU untethered
-CPU tethered
-CPU untethered
-```
-
----
-
-# Unity Cloud-Assisted Inference
-
-The cloud Unity implementation reuses the existing PC and Quest scenes.
-
-No separate cloud-specific scenes were created.
-
-The primary change is the inference path:
-
-```
-Local:
-Input
-    ↓
-Unity Inference Engine
-    ↓
-Local prediction
-```
-
-```
-Cloud:
-Input
-    ↓
-HTTP request
-    ↓
-Google Cloud Run
-    ↓
-Prediction response
-```
-
-## `MNIST-Unity-Cloud-Code`
-
-Contains the four cloud-specific Unity scripts:
-
-```
-CloudMNISTSingleTest.cs
-CloudMNISTBenchmark.cs
-CloudCameraMNISTInference.cs
-QuestCloudCameraMNISTInference.cs
-```
-
-These provide:
-
-- single-image cloud validation;
-- controlled 1,000-image cloud benchmarking;
-- PC webcam-to-cloud inference; and
-- Quest passthrough-camera-to-cloud inference.
-
-## `MNIST-Unity-Cloud-Data-And-Notebook`
-
-Contains the combined PC and Quest cloud benchmark documentation.
-
-PC evidence includes:
-
-- controlled cloud benchmarks;
-- camera benchmarks;
-- editor versus standalone-build observations;
-- Windows memory evidence;
-- power-measurement videos; and
-- Internet-dependency evidence.
-
-Quest evidence includes:
-
-- tethered cloud benchmarks;
-- untethered cloud benchmarks;
-- controlled accuracy/latency/throughput;
-- frozen-camera benchmarks;
-- end-to-end camera benchmarks;
-- live camera classification;
-- live camera throughput; and
-- OVR Metrics telemetry.
-
-The cloud controlled benchmark evaluates:
-
-```
-1000 MNIST images
-```
-
-The observed cloud subset accuracy was:
-
-```
-957 / 1000
-95.70%
-```
-
-This result is kept distinct from the 10,000-image local model validation result.
-
----
-
-# Unity EMNIST Implementation
-
-The EMNIST Balanced Unity implementation extends the established MNIST Unity PC and Quest 3S workflows to the selected **47-class compact CNN**. The Windows PC and Quest scenes, camera processing, test procedures, and application-level measurements were adapted rather than rebuilt. The validated ONNX model, `emnist_compact_cnn.onnx`, is maintained with the EMNIST model assets and reused by the local Unity implementations. The cloud clients instead submit the prepared input to the separately deployed EMNIST Cloud Run service.
-
-## `emnist-unity`
-
-Entry point for the EMNIST Balanced Unity experiments. This branch summarizes local CPU/GPUCompute and cloud-assisted execution on Windows PC and Meta Quest 3S and provides navigation to the implementation and evidence branches.
-
-## Local Windows PC
-
-### `EMNIST-Unity-Local-PC-Code`
-
-Contains the shared EMNIST Unity inference code and ONNX model integration used for Windows CPU and GPUCompute execution and reused by the local Quest implementation. The existing MNIST Unity project supplies the underlying scene and benchmarking framework.
-
-### `EMNIST-Unity-Local-PC-Data-And-Notebook`
-
-Contains the Windows local CPU/GPUCompute results and reproducibility notebook, including controlled model validation, inference latency and throughput, camera classification and benchmarking, memory snapshots, power observations, and screenshots. The selected model achieved **16,327/18,800 correct (86.85%)** on the official test set. This full-dataset reference is distinct from the 1,000-image cloud benchmark.
-
-## Local Meta Quest 3S
-
-### `emnist-unity-quest-local-code-data-and-notebook`
-
-Combines Quest-specific local camera scripts, an [implementation and measurements notebook](https://github.com/kjstacey/J00287507-Dissertation-AI-on-the-Edge/blob/emnist-unity-quest-local-code-data-and-notebook/EMNIST_Unity_Local_Quest_Implementation_and_Measurements.ipynb), CPU/GPUCompute camera benchmarking, OVR Metrics CSV logs, and screenshot evidence. It reuses the shared EMNIST PC model and scripts rather than duplicating the Unity project.
-
-In formal untethered camera testing, CPU and GPUCompute frozen-camera mean latencies were **0.3800 ms** and **1.3567 ms**, respectively. End-to-end means were **4.1000 ms** and **4.7121 ms**; live throughput was **38.50** and **39.29 predictions/s**. These camera and runtime measurements do not constitute an independent 18,800-image Quest accuracy evaluation.
-
-## Cloud-assisted Windows PC and Meta Quest 3S
-
-### `emnist-unity-cloud-code-data-and-notebook`
-
-Combines the adapted EMNIST cloud-client scripts, Windows and Quest camera classification, controlled request benchmarking, an [implementation and measurements notebook](https://github.com/kjstacey/J00287507-Dissertation-AI-on-the-Edge/blob/emnist-unity-cloud-code-data-and-notebook/EMNIST_Unity_Cloud_Implementation_and_Measurements.ipynb), benchmark CSVs, system-resource observations, and camera/benchmark screenshots. The cloud client sends **784 raw grayscale bytes** to the EMNIST Cloud Run `/predict` endpoint and receives a predicted class. The established Unity scenes and shared client assets are referenced from their existing implementations.
-
-The controlled cloud benchmark evaluated the **first 1,000 EMNIST Balanced test images**. Both Windows standalone and untethered Quest 3S obtained **876/1,000 correct (87.60%)** with **no failed requests**. Windows standalone averaged **48.84 ms** per HTTP round trip and **20.42 requests/s**; Quest untethered averaged **47.27 ms** and **21.08 requests/s**. Camera-based cloud benchmarks recorded mean frozen-camera latencies of **47.94 ms** (Windows) and **47.17 ms** (Quest), mean end-to-end latencies of **51.36 ms** and **69.00 ms**, and live throughput of **5.10** and **19.28 predictions/s**, respectively.
-
-The formal cloud comparison uses the Windows standalone executable and **untethered Quest runs**. Editor and tethered observations provide supplementary development evidence. Cloud request latency includes network communication and service response time rather than isolated CNN execution. Windows memory and Kill A Watt readings and Quest PSS, CPU/GPU, frame-rate, battery, and reported power observations describe different measurement scopes; see the cloud notebook for procedures and limitations. Screenshots in the notebooks are linked to their repository files rather than embedded as image data.
-
----
-
-# Cloud Infrastructure
-
-## `Cloud`
-
-Contains the **MNIST and EMNIST Balanced Google Cloud Run inference services**, documented separately from the FPGA and Unity clients. Both services were deployed in `us-east1` under the `mnist-cloud-fpga` project and expose a `/predict` endpoint accepting 784 raw image bytes and returning a JSON classification.
-
-| Service | Model | Output classes | Setup notebook |
-|---|---|---:|---|
-| `mnist-cloud-inference` | Fully connected 784–30–20–10 NN | 10 | `Cloud_Run_Inference_Service_Setup_MNIST.ipynb` |
-| `emnist-cloud-inference` | Compact CNN | 47 | `EMNIST_Cloud_Run_Inference_Service_Setup.ipynb` |
-
-The branch also preserves the EMNIST deployment archive (`EMNIST_Cloud_Run_Service.zip`), diagnostic test archive (`EMNIST_Cloud_Test_Batch_0900.zip`), source and configuration screenshots, and request, latency, instance, CPU, and memory monitoring evidence. A diagnostic test of EMNIST images 900–999 correctly classified **91/100** images; this was an independent cloud-service check, not the formal FPGA accuracy result.
-
-The EMNIST security evidence records internet-accessible ingress, Google-managed encryption, and an `allUsers` permission that made the service publicly callable despite the authentication selection shown in the console. Security observations and client TLS limitations are discussed in the dedicated security branches.
-
-FPGA and Unity client code, network measurements, and device power results remain in their own implementation branches. Cloud Run request measurements must not be equated with client-observed request-response latency.
-
----
-
-# FPGA Security Evaluation
-
-## `FPGA-Security`
-
-Contains the FPGA security evaluation notebook and two Vivado 2018.1 screenshots documenting the bitstream-generation workflow and reviewed security settings.
-
-The notebook records the qualitative review of JTAG and debugging access, bitstream protection, pretrained model parameters, Zynq-7000 security advisories, ARM Cortex-A9 vulnerabilities, development software, and OV7670 image acquisition. It supports **Chapter IV, Section 4.7.2.1 — FPGA Deployment**.
-
-Vivado project source and model-parameter logic are maintained in `MNIST-FPGA-Live-Classification-Code`. Vendor manuals, technical specifications, and security notices are referenced from `Manuals-and-Specifications` rather than duplicated here.
-
-# PC Security Evaluation
-
-## `PC-Security`
-
-Contains the PC security evaluation notebook and 14 supporting screenshots documenting the Windows 11 Pro 25H2 security configuration of the HP ZBook Fury 17 G7 workstation.
-
-The notebook records the qualitative review of operating-system protections, user authentication and administrator privileges, Secure Boot, TPM 2.0, BitLocker encryption, Unity software security advisories, local model and data storage, and Lumens VC-B2U USB camera access. It supports **Chapter IV, Section 4.7.2.2 — PC Deployment**.
-
-The screenshots document Windows security settings, account configuration, installed updates, camera permissions, and the organization of experimental files.
-
-Unity implementation code and model-loading scripts are maintained in `MNIST-Unity-Local-PC-Code`. Benchmark procedures and experimental data are maintained in `MNIST-Unity-Local-PC-Data-And-Notebook`. Microsoft and Unity security documentation and published advisories are referenced from `Manuals-and-Specifications` rather than duplicated here.
-
----
-
-# Meta Quest 3S Security Evaluation
-
-## `Quest3s-security`
-
-Contains the Meta Quest 3S security evaluation reproducibility notebook, device configuration screenshots, and supporting security research.
-
-The notebook documents the qualitative review of headset authentication, Developer Mode, USB debugging authorization, Horizon OS updates, application deployment, local model and data storage, passthrough camera permissions, and published security vulnerabilities. It supports **Chapter IV, Section 4.7.2.3 — Meta Quest 3S Deployment**.
-
-The branch includes screenshots documenting the connected headset's firmware information and the November 5, 2026 operating-system update. It also contains Tahat et al. (2024), *VR Headset Ransomware Attack Vulnerability*, as supporting research concerning malicious application installation on standalone VR headsets.
-
-Unity implementation code is maintained in `MNIST-Unity-Local-Quest-Code`. Benchmark procedures and experimental data are maintained in `MNIST-Unity-Local-Quest-Data-And-Notebook`. Official Meta documentation and published vulnerability records are referenced from `Manuals-and-Specifications`.
-
----
-
-# Cloud-Assisted Inference Security Evaluation
-
-## `Cloud-Security`
-
-Contains the cloud-assisted inference security evaluation reproducibility notebook and seven supporting configuration screenshots.
-
-The notebook documents the qualitative evaluation of Ethernet and Wi-Fi connectivity, TLS and HTTPS communication, transmitted data, Cloud Run authentication and public access, IAM permissions, container configuration, application security, and operational logging. It supports **Chapter IV, Section 4.7.3 — Cloud-Assisted Inference Security Results**.
-
-The screenshots document the university network configurations used by the FPGA, PC, and Meta Quest 3S, along with Google Cloud Run networking, IAM permissions, container settings, and request logs.
-
-The evaluation identifies implemented protections and configuration-specific concerns, including public service invocation, broad runtime service account permissions, and limitations in the FPGA's TLS implementation.
-
-The Python inference service, dependencies, and existing deployment evidence are maintained in `Cloud`. Client implementation code and performance measurements remain in their respective implementation branches. Platform documentation and published security references are maintained in `Manuals-and-Specifications`.
-
----
-
-
-# Manuals and Specifications
-
-## `Manuals-and-Specifications`
-
-Contains archived hardware documentation and links to supporting technical references used during implementation and measurement.
-
-Examples include documentation for:
-
-- ZedBoard;
-- OV7670 camera;
-- P4400 Kill A Watt meter;
-- HP ZBook workstation;
-- Meta Quest 3S;
-- Unity;
-- Meta Quest development tools;
-- Xilinx Vivado / SDK; and
-- related hardware and software environments.
-
-These materials support reproducibility of the platform configuration and measurement procedures.
-
----
-
-# Experimental Design
-
-The repository separates several measurement categories.
-
-## Model Correctness
-
-```
-Classification accuracy
-```
-
-## Controlled Performance
-
-```
-Inference latency
-Throughput
-```
-
-## Resource Requirements
-
-```
-Process memory
-Device memory
-FPGA hardware resources
-```
-
-## Power and Energy
-
-```
-Whole-system PC power
-FPGA power
-Quest device telemetry
-```
-
-## Camera/Application Performance
-
-```
-Frozen-camera inference
-End-to-end camera latency
-Live camera throughput
-```
-
-## Deployment Conditions
-
-Where applicable, evidence distinguishes:
-
-```
-CPU vs GPU
-Local vs cloud
-Editor vs standalone build
-Quest tethered vs untethered
-Controlled input vs live camera
-```
-
----
-
-# Measurement Boundaries
-
-Care should be taken when comparing measurements from different deployment environments because not all latency values represent the same boundary.
-
-### Local Unity inference
-
-Typically measures:
-
-```
-worker.Schedule()
-    ↓
-synchronous output readback
-```
-
-### Cloud inference
-
-Measures:
-
-```
-request transmission
-    ↓
-network
-    ↓
-cloud processing
-    ↓
-response transmission
-```
-
-### Frozen-camera benchmark
-
-Uses an already prepared camera-derived input.
-
-### End-to-end camera benchmark
-
-Includes camera acquisition and preprocessing before prediction.
-
-The notebooks in each branch document the exact measurement procedure used for that environment.
-
----
-
-# Recommended Navigation
-
-A reader interested in reproducing the experiments can follow this general order.
-
-## 1. Shared Models
-
-```
-MNIST-Models
-    ↓
-MNIST-Models-Code
-    ↓
-MNIST-Models-Notebooks-and-Data
-```
+The hardware-specific workflow includes:
 
 ```text
-EMNIST-Models
+Trained Spatial CNN
     ↓
-EMNIST-Models-Code
+Weight and Bias Quantization
     ↓
-EMNIST-Models-Data-and-Notebook
-```
-
-## 2. FPGA Camera
-
-```
-FPGA-Camera-Setup
+Integer Arithmetic Reference
     ↓
-FPGA-Camera-Setup-Code
+Integer Reference Validation
     ↓
-FPGA-Camera-Setup-Notebook-and-Data
-```
-
-## 3. FPGA MNIST
-
-```
-MNIST-FPGA
+Arithmetic Verification Vectors
     ↓
-Local Classification
+FPGA Memory Initialization
     ↓
-Live Classification
+HDL CNN Implementation
     ↓
-Cloud Classification
+Vivado Simulation
     ↓
-Cloud Live Classification
-```
-
-## 4. FPGA EMNIST
-
-```text
-EMNIST-FPGA
+Synthesis and Implementation
     ↓
-Local CNN and controlled FPGA measurements
-    ↓
-Cloud-assisted live camera proof of concept
-    ↓
-Cloud speed/accuracy and continuous-inference measurements
-    ↓
-Cloud (EMNIST server-side deployment and monitoring)
+ZedBoard Validation
 ```
 
-See the FPGA EMNIST section for the separate Code and Notebook-and-Data branches and reused local test-data files.
+The integer reference retains the general numerical representation established during the EMNIST FPGA experiments, including signed eight-bit weights, unsigned eight-bit activations, signed 32-bit accumulator arithmetic, and Q24 requantization.
 
-## 5. Unity Local PC
+The integer reference implementation, converted parameters, arithmetic verification vectors, HDL source, Vivado configuration, and hardware verification materials are maintained separately from this model-development branch.
 
-```
-MNIST-Unity
-    ↓
-MNIST-Unity-Local-PC-Code
-    ↓
-MNIST-Unity-Local-PC-Data-And-Notebook
-```
+Software-based integer validation and arithmetic verification do not constitute completed FPGA inference or hardware performance measurements.
 
-## 6. Unity Local Quest 3S
+## Unity Implementation
 
-```
-MNIST-Unity-Local-Quest3S-Code
-    ↓
-MNIST-Unity-Local-Quest3S-Data-And-Notebook
-```
+The Unity implementation will use the exported ONNX model for local inference on Windows PC and Meta Quest 3S through Unity Inference Engine.
 
-## 7. Unity Cloud
+The platform-specific implementation branches will document Unity integration, controlled classification accuracy, CPU and GPU inference where applicable, and platform-specific performance evaluation.
 
-```
-MNIST-Unity-Cloud-Code
-    ↓
-MNIST-Unity-Cloud-Data-And-Notebook
-```
+The Unity implementations will reuse the selected spatial CNN without retraining.
 
-## EMNIST Unity (local and cloud-assisted)
+The ONNX conversion and test-data export scripts in this branch support reproducibility of the Unity experiments.
 
-```text
-emnist-unity
-    ├── EMNIST-Unity-Local-PC-Code
-    ├── EMNIST-Unity-Local-PC-Data-And-Notebook
-    ├── emnist-unity-quest-local-code-data-and-notebook
-    └── emnist-unity-cloud-code-data-and-notebook
-```
+## Cloud-Assisted Implementation
 
-The local PC branch provides the shared EMNIST Unity model integration. The Quest branch documents headset-specific local execution, while the cloud branch contains the combined Windows/Quest cloud client evidence. See `Cloud` for the separate EMNIST inference service.
+The selected floating-point model and standardized binary RGB input representation also support subsequent cloud-assisted inference experiments.
 
----
+The cloud-assisted implementation will preserve the established SVHN input preprocessing and classification ordering.
 
-## 8. FPGA Security
-
-```
-FPGA-Security
-    ├── FPGA security evaluation notebook
-    └── Vivado bitstream evidence screenshots
-```
-
-The notebook references the FPGA implementation code and the vendor security documentation kept in their respective branches.
-
-
-## 9. Meta Quest 3S Security
-
-**Branch:** `Quest3s-security`
-
-- `Quest3S_Security_Evaluation_Reproducibility.ipynb` — Device security evaluation procedures, observations, and limitations.
-- `Quest3S_device_info.png` — Meta Quest Developer Hub device and firmware information.
-- `Quest3S_OS_version.jpg` — Horizon OS version and automatic update settings.
-- `Tahat et al. - 2024 - VR Headset Ransomware Attack Vulnerability.pdf` — Supporting published research on standalone VR headset security.
-
-**Related branches:**
-- `MNIST-Unity-Local-Quest-Code`
-- `MNIST-Unity-Local-Quest-Data-And-Notebook`
-- `Manuals-and-Specifications`
-
-
-## 10. Cloud-Assisted Inference Security
-
-**Branch:** `Cloud-Security`
-
-- `Cloud_Security_Evaluation_Reproducibility.ipynb` — Security evaluation procedures, configuration findings, evidence, and limitations.
-- `wifi_settings.png` — University WPA2-protected research Wi-Fi configuration.
-- `open_settings.png` — University open Wi-Fi configuration used by the Quest 3S.
-- `ethernet_properties.png` — University wired-network environment.
-- `cloud_networking.png` — Cloud Run ingress, HTTPS endpoints, and network configuration.
-- `cloud_iam_permissions.png` — IAM roles and runtime service account permissions.
-- `cloud_containers.png` — Container deployment and resource settings.
-- `cloud_log.png` — Cloud Run operational request logs.
-
-**Related branches:**
-- `Cloud`
-- `FPGA-Security`
-- `PC-Security`
-- `Quest3s-security`
-- `Manuals-and-Specifications`
-
-
-# Code and Data Branch Convention
-
-Where practical, implementation areas are separated into:
-
-```
-...-Code
-```
-
-and:
-
-```
-...-Notebook-and-Data
-```
-
-branches.
-
-### Code branches
-
-Contain source code and implementation-specific assets.
-
-### Notebook/Data branches
-
-Contain:
-
-- explanatory notebooks;
-- benchmark procedures;
-- screenshots;
-- CSV files;
-- hardware/resource logs;
-- photographs;
-- videos; and
-- other experimental evidence.
-
-Entry-point branches such as `MNIST-Models`, `EMNIST-Models`, `FPGA-Camera-Setup`, `MNIST-FPGA`, `MNIST-Unity`, and `emnist-unity` provide navigation or packaged artifacts without duplicating every development file. For EMNIST Unity, the local Quest and cloud-assisted implementations combine code, data, and notebooks within their respective branches.
+Cloud service implementation, communication procedures, and performance measurements are documented separately from model development.
 
 ---
 
 # Reproducibility Notes
 
-This repository preserves the implementation as it evolved during the dissertation research.
+The scripts preserve the development progression from dataset preparation through CNN candidate evaluation and selection of the spatial CNN.
 
-In some cases:
+All three CNN candidates use identical training and validation partitions to support consistent architecture comparison.
 
-- the same Unity project was reused across CPU and GPU configurations;
-- Quest functionality was added to the existing PC project;
-- cloud functionality was added by replacing local inference components;
-- screenshots preserve both Editor and standalone-build execution;
-- multiple screenshots represent repeated trials rather than duplicate evidence; and
-- device telemetry logs cover measurement sessions rather than one isolated benchmark.
+The official test partition remains independent of architecture selection.
 
-The notebooks document these relationships so that the repository reflects the actual experimental workflow rather than an artificial reconstruction of separate projects.
+The ONNX export uses the selected trained checkpoint and provides numerical comparison against the PyTorch reference model.
 
----
+The binary test-data export preserves the official dataset ordering, original spatial orientation, and RGB representation.
 
-# Current Repository Scope
+The first 1,000 official test images provide a consistent controlled benchmarking subset. Subsequent FPGA benchmarking divides this subset into ten blocks of 100 distinct images.
 
-The repository documents the **MNIST cross-platform implementation and evaluation workflow**, including FPGA, Windows PC, Meta Quest 3S, local and cloud-assisted inference, and security evaluation.
+Model accuracy and implementation fidelity are evaluated separately. Matching aggregate classification accuracy does not necessarily establish identical individual predictions.
 
-The repository also documents **EMNIST Balanced model development, ONNX export and validation, local and cloud-assisted FPGA inference, and local and cloud-assisted Unity execution on Windows PC and Meta Quest 3S**. The EMNIST Unity work includes local CPU/GPUCompute evaluation, Quest passthrough-camera classification, controlled 1,000-image cloud-request testing, camera throughput and latency, and device/resource measurements. The selected PyTorch checkpoint, validated ONNX model, separate EMNIST Cloud Run service, and implementation-specific evidence are preserved in their corresponding branches. Subsequent SVHN and CIFAR-10 experiments may be incorporated as work progresses.
+Model training, floating-point validation, ONNX conversion, integer reference development, and hardware adaptation represent separate experimental stages.
+
+The experimental notebook and data branch provides the corresponding model-development results and supporting evidence.
 
 ---
 
-# License
+# Repository Scope
 
-See the `LICENSE` file included in the repository and individual branches where applicable.
+This branch contains:
+
+- SVHN dataset preparation and verification code;
+- CNN architecture definitions;
+- CNN training and validation scripts;
+- model comparison procedures;
+- official reference model evaluation code;
+- ONNX model export and validation code;
+- full and controlled-subset binary test-data export code;
+- supporting software dependency files;
+- SVHN training and test sample figures; and
+- the selected spatial CNN architecture figure.
+
+This branch does not contain:
+
+- original SVHN dataset files;
+- complete training output directories;
+- trained model checkpoints;
+- exported ONNX model artifacts and validation results;
+- complete binary test datasets;
+- hardware-specific integer inference implementations;
+- quantized FPGA model parameters;
+- FPGA arithmetic verification vectors;
+- FPGA HDL source;
+- Vivado project files;
+- Unity application code;
+- cloud service implementation code; or
+- experimental measurement notebooks.
+
+These materials are maintained separately in their respective repository branches as the experimental implementations are completed.
 
 ---
 
 # Dissertation Context
 
-This repository serves as the reproducibility archive for the dissertation research.
+This branch supports the SVHN model development, validation, and model preparation described in the dissertation methodology and results chapters.
 
-The repository provides the implementation and experimental evidence.
+The repository preserves the source code used to evaluate the candidate CNN architectures, select the spatial CNN, validate the floating-point reference model, and prepare the selected model for subsequent deployment.
 
-The dissertation provides the formal:
+The dissertation provides the formal discussion of model selection, classification accuracy, computational requirements, numerical representation, implementation differences, and cross-platform performance comparisons.
 
-- research questions;
-- methodology;
-- statistical analysis;
-- cross-platform results;
-- performance interpretation;
-- security analysis;
-- deployment trade-offs; and
-- conclusions.
-
-Repository artifacts should therefore be interpreted together with the corresponding dissertation methodology and results sections.
+See the master repository README for the complete branch organization and experimental context.
