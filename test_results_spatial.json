@@ -1,0 +1,8 @@
+{
+  "model": "spatial",
+  "checkpoint": "outputs_spatial/best_cnn_checkpoint_spatial.pt",
+  "test_count": 26032,
+  "correct": 23751,
+  "accuracy": 0.9123770743700061,
+  "first_1000_correct": 906
+}

@@ -1,0 +1,20 @@
+{
+  "data_dir": "data",
+  "output": "outputs_lightweight",
+  "models": [
+    "lightweight"
+  ],
+  "epochs": 50,
+  "batch_size": 128,
+  "lr": 0.001,
+  "weight_decay": 0.0001,
+  "seed": 42,
+  "workers": 0,
+  "device": "cuda",
+  "torch_version": "2.8.0+cu126",
+  "training_count": 65931,
+  "validation_count": 7326,
+  "augmentation": "RandomAffine \u00b18 degrees, 8% translation, scale 0.95\u20131.05",
+  "normalization": "uint8 / 255; RGB CHW",
+  "extra_split": false
+}

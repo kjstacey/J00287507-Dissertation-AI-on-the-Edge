@@ -1,0 +1,2 @@
+model,parameters,macs,best_epoch,validation_accuracy,training_seconds,checkpoint
+lightweight,6362,811328,50,0.7491127491127492,1195.0470488000428,outputs_lightweight\best_cnn_checkpoint_lightweight.pt

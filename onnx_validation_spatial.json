@@ -1,0 +1,16 @@
+{
+  "test_count": 26032,
+  "pytorch_correct": 23751,
+  "onnx_correct": 23751,
+  "pytorch_accuracy": 0.9123770743700061,
+  "onnx_accuracy": 0.9123770743700061,
+  "prediction_matches": 26032,
+  "original_reference_matches": 26032,
+  "onnx_reference_matches": 26032,
+  "max_absolute_logit_difference": 1.52587890625e-05,
+  "mean_absolute_logit_difference": 1.0780839390234738e-06,
+  "onnx_first_1000_correct": 906,
+  "onnxruntime_version": "1.32.0",
+  "torch_version": "2.8.0+cu126",
+  "onnx_sha256": "d5b375b0ef2ed1369d23cb8501b75b636b11cfa2516bb55193e63aae3d106c56"
+}

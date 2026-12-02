@@ -1,0 +1,2 @@
+model,parameters,macs,best_epoch,validation_accuracy,training_seconds,checkpoint
+spatial,26154,2804224,47,0.9082719082719083,1355.2585799000226,outputs_spatial\best_cnn_checkpoint_spatial.pt

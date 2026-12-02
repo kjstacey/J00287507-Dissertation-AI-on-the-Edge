@@ -1,0 +1,44 @@
+{
+  "layout": "NHWC, row-major, RGB interleaved, top row first",
+  "image_shape": [
+    32,
+    32,
+    3
+  ],
+  "bytes_per_image": 3072,
+  "image_dtype": "uint8",
+  "label_dtype": "uint8",
+  "normalization": "divide by 255 then HWC to CHW for reference model",
+  "files": {
+    "svhn_full_images.bin": {
+      "count": 26032,
+      "bytes": 79970304,
+      "sha256": "d9450824511009532ca0f47ac5621a3ceb71bfc7169dca110eeeed7e52f772bd"
+    },
+    "svhn_full_labels.bin": {
+      "count": 26032,
+      "bytes": 26032,
+      "sha256": "c2488ef300c629f4bd90a3d2a7b4141589e5b5a4f9046845dfc1a9021319e31a"
+    },
+    "svhn_full_reference_predictions.bin": {
+      "count": 26032,
+      "bytes": 26032,
+      "sha256": "ffd5fae41017c1bf6b23da1eae8e64e70c490d1b7f2e27c178393f01977857f7"
+    },
+    "svhn_first1000_images.bin": {
+      "count": 1000,
+      "bytes": 3072000,
+      "sha256": "7abb1fb2bf692f02068b63572afd17402cac73c01b07942dc55230d56d8bfcca"
+    },
+    "svhn_first1000_labels.bin": {
+      "count": 1000,
+      "bytes": 1000,
+      "sha256": "53553518c9d3b2191f3f5a3102e940c46c2f38a87f20d7b36b9c3471006624df"
+    },
+    "svhn_first1000_reference_predictions.bin": {
+      "count": 1000,
+      "bytes": 1000,
+      "sha256": "e8dea403c412f8b73e183418b33005c7f1f7d9903d5825a9a315fbfc312c468f"
+    }
+  }
+}

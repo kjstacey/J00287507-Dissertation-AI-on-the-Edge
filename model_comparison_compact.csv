@@ -1,0 +1,2 @@
+model,parameters,macs,best_epoch,validation_accuracy,training_seconds,checkpoint
+compact,24234,2802304,49,0.8723723723723724,1303.9763954000082,outputs\best_cnn_checkpoint_compact.pt
