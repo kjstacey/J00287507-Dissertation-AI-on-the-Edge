@@ -1,24 +1,85 @@
-# SVHN cloud-assisted FPGA: accuracy and performance results
+# SVHN FPGA Cloud Classification — Measurement Notebook and Data
 
-Measurement archive prepared 2026-12-09 from the UART output and retained run summaries in the experiment conversation, plus the supplied frozen SVHN manifest, label archive, and local FPGA baseline notes. The experimental unit is one image request; 1,000 unique images were tested three times in 10 batches of 100. Execution order was descending batch start (900 to 0).
+## Overview
 
-## Files
+This branch contains the experimental data, analysis notebook, Vivado reports, and supporting evidence for the **SVHN cloud-assisted FPGA classification experiments** conducted using the ZedBoard Rev. E.
 
-- `formal_runs.csv`: all 30 formal run summaries, in execution order. Latencies and durations are in microseconds, throughput in images/s. Blank TLS/IP fields mean unavailable in the retained summary, not absent TLS. Source column identifies direct logs versus earlier summaries.
-- `batch_results.csv`: aggregate speed and accuracy for all ten batches, including local and floating-point accuracy counts.
-- `validation_runs.csv`: ten preliminary validation summaries; separate from the formal workload. Batch 0400 was a warm validation after an unsuccessful TCP connection (reported error 13). Batch 0900 validation used debug output; others did not. Mean excluding first uses the UART-reported rounded mean.
-- `accuracy_speed_comparison.csv`: concise local, reference and cloud comparison.
-- `summary.json`: overall statistics, comparison ratios, provenance and limitations.
-- `unique_image_accuracy_reconstructed.csv` and `cloud_predictions_reconstructed.bin`: one prediction per image reconstructed from reported misclassification positions/classes and verified frozen ground-truth labels. SHA-256 of reconstructed vector: `e8dea403c412f8b73e183418b33005c7f1f7d9903d5825a9a315fbfc312c468f`. Frozen reference prediction hash: `e8dea403c412f8b73e183418b33005c7f1f7d9903d5825a9a315fbfc312c468f`. Hash match: **True**. This verifies the reconstructed vector against the manifest, not an independent audit of every raw UART row or proof that all repetitions were identical.
+The implementation reused the EMNIST FPGA-to-cloud workflow, adapting it for the 10-class SVHN spatial CNN hosted on Google Cloud Run. The configuration supports 32 × 32 RGB images and a 3,072-byte input payload.
 
-## Results
+The experiments evaluated classification accuracy, request latency, throughput, FPGA resource utilization, and power consumption.
 
-Formal: 3,000 successful requests, 2,718 correct, 282 incorrect, 90.6% accuracy, zero workload communication errors. Mean request latency 64.366 ms; total duration 195.151201 s; effective throughput 15.373 images/s. All successful outliers retained. The sample SD in the summary is across 30 run means, not individual request latencies.
+## Measurement Notebook and Data
 
-## Limitations and measurement protocol
+| File | Description |
+|---|---|
+| [Measurement Notebook](SVHN_FPGA_Cloud_Classification_Measurement.ipynb) | Experimental procedures, analysis, supporting evidence, and results |
+| [Formal Run Summaries](formal_runs.csv) | Accuracy, latency, and throughput measurements from 30 formal runs |
+| [Batch Results](batch_results.csv) | Consolidated results for ten 100-image batches |
+| [Validation Runs](validation_runs.csv) | Initial validation measurements and startup observations |
+| [Accuracy and Speed Summary](accuracy_speed_comparison.csv) | Consolidated classification and performance measurements |
+| [Reconstructed Classification Records](unique_image_accuracy_reconstructed.csv) | Reconstructed classification results for 1,000 distinct test images |
+| [Reconstructed Predictions](cloud_predictions_reconstructed.bin) | Reconstructed cloud prediction sequence |
+| [Power Measurements](SVHN_FPGA_Cloud_Power_Measurements.csv) | Physical power observations with and without development USB connections |
+| [Measurement Summary](summary.json) | Consolidated experimental results and statistics |
 
-- This archive preserves all reported run-level results, not all 3,000 individual latency measurements. Per-request median, P95, P99 and SD cannot be recovered from summaries alone. Earlier run summaries were transcribed from retained conversation context, not re-audited against original raw logs.
-- Formal statistics exclude the ten preliminary validations and the failed preliminary TCP attempt. The earlier development-stage mailbox data abort was resolved before formal measurement and is not counted here.
-- Startup-sensitive first-request delays are consistent with cold starts but not independently verified against Cloud Run server logs. TLS 1.2 RSA/ECDSA authentication and endpoint IP varied. Certificate verification and secure entropy were disabled for these development measurements.
-- Mean request latency is the equal-weight mean of 30 UART-reported integer-microsecond run means (each run has 100 requests); throughput is total requests divided by sum of run durations. Elapsed time per image excludes connection establishment before the timed workload. Local CNN latency and cloud request latency have different boundaries. Local baseline values come from the supplied prior experiment notes; local throughput is approximate.
-- Reconstructed predictions are derived evidence, not original per-request UART records. Do not represent them as raw logs.
+The original complete SDK terminal logs were not retained. The consolidated datasets preserve the recorded run-level measurements, and reconstructed classification records are identified separately.
+
+## Summary of Results
+
+| Measurement | Result |
+|---|---|
+| Distinct test images | 1,000 |
+| Accepted formal runs | 30 |
+| Formal classification requests | 3,000 |
+| Classification accuracy | 90.60% |
+| Mean request latency | 64.366 ms |
+| Mean complete processing time | 65.050 ms |
+| Effective throughput | 15.373 classifications/s |
+| Communication errors during accepted runs | 0 |
+
+The notebook provides the detailed analysis and distinguishes formal measurements from preliminary validation and startup observations. Latency variability is reported using run-level statistics rather than individual-request distributions.
+
+## Vivado Reports
+
+The branch includes implementation reports for the final live camera classification configuration:
+
+| File | Description |
+|---|---|
+| [Placed Utilization](design_1_wrapper_utilization_placed.rpt) | FPGA logic, memory, and DSP resource utilization |
+| [Routed Timing Summary](design_1_wrapper_timing_summary_routed.rpt) | Implementation timing and constraint information |
+| [Routed Power](design_1_wrapper_power_routed.rpt) | Estimated on-chip power consumption |
+| [Route Status](design_1_wrapper_route_status.rpt) | Hardware routing status |
+| `design_1_wrapper_drc_routed.pb` | Routed design rule check data |
+
+The live configuration excludes the controlled test-image ROM and benchmarking logic and serves as the final deployment resource utilization baseline.
+
+## Physical Power Measurements
+
+Physical power measurements were collected during programmed idle and continuous cloud-assisted inference using the Kill A Watt P4400.
+
+| Operating Condition | Power |
+|---|---|
+| Programmed idle, USB connected | 2.7–2.9 W |
+| Programmed idle, USB disconnected | 2.5–2.7 W |
+| Continuous inference, USB connected | 4.3–4.5 W |
+| Continuous inference, USB disconnected | 4.2–4.4 W |
+
+The USB-disconnected measurements serve as the primary physical power observations. These measurements represent embedded-system consumption and exclude remote cloud infrastructure power.
+
+## Supporting Evidence
+
+The branch includes photographs, screenshots, and videos documenting:
+
+- Google Cloud Run deployment and service validation.
+- Controlled classification of the ten 100-image SVHN batches.
+- Embedded cloud communication and classification behavior.
+- Continuous inference and physical power measurements with and without development USB connections.
+- Live camera setup and functional classification.
+
+The live camera implementation correctly classified an SVHN sample representing the digit 2 and a handwritten digit 5. These demonstrations provide functional validation rather than additional controlled accuracy measurements.
+
+## Scope
+
+This branch preserves the experimental evidence and analysis for the SVHN cloud-assisted FPGA implementation.
+
+The corresponding hardware configurations, embedded software, and bitstreams are maintained in the `svhn-fpga-cloud-measurements-code` branch. Google Cloud Run service deployment files are maintained separately.
