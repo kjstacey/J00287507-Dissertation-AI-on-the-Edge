@@ -44,8 +44,11 @@ FPGA EMNIST Implementation
     ├── Cloud live camera classification
     └── Cloud accuracy, speed, and continuous-inference measurements
 
-SVHN FPGA Implementation Preparation
-    └── Integer reference, frozen quantization, arithmetic vectors, and Conv1 ROMs (software only)
+FPGA SVHN Implementation
+    ├── Integer reference, frozen quantization, arithmetic vectors, and Conv1 ROMs
+    ├── Local CNN, live camera classification, and controlled measurements
+    ├── Cloud accuracy, speed, and continuous-inference measurements
+    └── Cloud live camera classification and final resource reports
 
 Unity MNIST Implementation
     ├── Local Windows PC
@@ -59,7 +62,8 @@ Unity EMNIST Implementation
 
 Cloud Infrastructure
     ├── MNIST Cloud Run service
-    └── EMNIST Balanced Cloud Run service
+    ├── EMNIST Balanced Cloud Run service
+    └── SVHN Cloud Run service
 
 FPGA Security Evaluation
     └── Configuration review, vendor advisory applicability, and Vivado screenshots
@@ -234,7 +238,7 @@ The EMNIST model-development branches are separate from the subsequent FPGA and 
 
 The SVHN model branches document the development and selection of a CNN for the cropped-digit Street View House Numbers dataset. SVHN extends the MNIST and EMNIST experiments from handwritten grayscale images to 32 × 32 RGB images of numeric digits extracted from natural scenes.
 
-**Status: Reference model development, ONNX validation, and software-based FPGA preparation complete. Hardware implementation and platform-specific measurements are pending.**
+**Status: Reference model development, ONNX validation, integer FPGA preparation, and local and cloud-assisted FPGA implementation and measurements are complete. SVHN Unity implementation and measurements remain pending.**
 
 The official dataset contains 73,257 training images and 26,032 test images. The additional 531,131-image training partition was excluded. A stratified 90/10 split of the official training partition produced 65,931 training images and 7,326 validation images. All three candidate CNNs used the same saved partitions and 50-epoch training configuration.
 
@@ -334,9 +338,9 @@ The selected spatial CNN was converted to an integer software reference using th
 
 The validation agreement fell slightly below the preliminary 98% target, but the quantization configuration was retained to preserve numerical consistency with EMNIST and because the validation accuracy loss was only approximately 0.18 percentage points. Official test evaluation used the frozen parameters without recalibration.
 
-Arithmetic verification vectors and Conv1 memory initialization/reference output files were generated and checked in software. The expected controlled FPGA benchmark baseline is 900 correct classifications, with individual FPGA predictions to be compared against the integer reference.
+Arithmetic verification vectors and Conv1 memory initialization/reference output files were generated and checked in software. The integer reference established a controlled FPGA benchmark baseline of 900 correct classifications among the first 1,000 test images.
 
-These results are software-based preparation, not FPGA hardware measurements. HDL adaptation, RTL simulation, synthesis, ZedBoard validation, Unity integration, and SVHN cloud service deployment remain subsequent stages. Implementation-specific source and evidence will be documented separately as those experiments progress.
+These results document software-based preparation rather than FPGA hardware measurements. The subsequent HDL adaptation, RTL simulation, synthesis, ZedBoard validation, and cloud-assisted FPGA experiments are documented in the FPGA SVHN implementation branches. Unity integration remains pending.
 
 ---
 
@@ -498,6 +502,44 @@ Contains separate speed/accuracy and continuous-inference configurations, includ
 Contains consolidated SDK logs, formal and validation CSV records, run summaries, analysis notebook, Vivado reports for speed, live, and continuous configurations, and photographs/videos documenting classification, connection behavior, and physical power conditions.
 
 The controlled FPGA cloud evaluation used **1,000 distinct EMNIST Balanced images**, processed in ten blocks of 100 with three accepted formal runs per block. It recorded **876/1,000 correct classifications (87.60%)**, **3,000 formal cloud requests**, a mean request latency of **62.659 ms**, and an effective throughput of **14.241 classifications/s**. The local FPGA accuracy on the same image subset was **87.2%**. Formal client-observed request timing is distinct from local inference latency and from Cloud Run observability metrics. The cloud server and its deployment assets are documented in `Cloud`.
+
+---
+
+# FPGA SVHN Implementation
+
+The SVHN implementation extends the established MNIST and EMNIST FPGA workflows to 32 × 32 RGB images and the selected 10-class spatial CNN. The ZedBoard Rev. E supports autonomous CNN execution in programmable logic and cloud-assisted classification through the Zynq ARM processing system and Google Cloud Run. Both implementations retain the OV7670 camera and VGA visualization, using a centered 96 × 96 region sampled at three-pixel intervals and RGB565-to-RGB888 expansion rather than grayscale thresholding.
+
+## `svhn-fpga`
+
+Entry point for the SVHN FPGA experiments, linking the local and cloud-assisted implementations, controlled benchmarking, continuous-inference power testing, and live camera classification.
+
+## Local FPGA classification and measurements
+
+### `SVHN-FPGA-local-code`
+
+Contains the local CNN hardware modules, quantized model parameter memory files, camera and VGA integration sources, RTL verification files, test-image generation scripts, and top-level configurations for live classification, controlled accuracy, speed, and continuous-inference power testing.
+
+The controlled local FPGA evaluation correctly classified **900/1,000 images (90.00%)**. All ten batch counts matched the integer software reference; individual prediction agreement was independently recorded for the final 100-image batch. The physical timing benchmark recorded a CNN execution interval of **232.459 ms**, complete last-image latency of **232.951 ms**, and effective throughput of **4.293 classifications/s**.
+
+The final live design used **2,623 LUTs, 778 slice registers, 31 BRAM tiles, and 12 DSP slices**. Continuous inference with the development USB connection removed produced physical power readings of **2.7–2.9 W**. Live functional validation included a handwritten digit 5 and correctly classified printed SVHN samples representing all ten digit classes after adjustments to positioning and lighting.
+
+## Cloud-assisted FPGA classification and measurements
+
+### `svhn-fpga-cloud-measurements-code`
+
+Contains the FPGA bitstreams, top-level VHDL, ARM SDK applications, TCP/TLS client sources, and result-retrieval code for controlled speed/accuracy, continuous-inference power, and live-camera configurations.
+
+The implementation adapts the EMNIST shared-memory and networking architecture for a **3,072-byte RGB payload** using an 8 KB shared BRAM mailbox. SVHN test-image COE files, expected-label packages, generation scripts, and supporting camera components are reused from the local FPGA implementation rather than duplicated. The final live configuration removes the test ROM and benchmarking logic.
+
+### `svhn-fpga-cloud-measurement-data-and-notebook`
+
+Contains the [measurement notebook](https://github.com/kjstacey/J00287507-Dissertation-AI-on-the-Edge/blob/svhn-fpga-cloud-measurement-data-and-notebook/SVHN_FPGA_Cloud_Classification_Measurement.ipynb), formal run summaries, consolidated batch results, validation records, explicitly identified reconstructed predictions, physical power CSV, live Vivado reports, deployment screenshots, and photographs/videos documenting controlled classification, sustained inference, and live-camera operation.
+
+The controlled evaluation used **1,000 distinct SVHN images**, divided into ten batches of 100 with three accepted formal repetitions per batch. It recorded **906/1,000 correct classifications (90.60%)**, **3,000 formal cloud requests**, zero recorded communication errors during accepted runs, a mean request latency of **64.366 ms**, and an effective throughput of **15.373 classifications/s**. Preliminary connection failures and startup-sensitive validation observations are documented separately. The retained timing statistics describe run-level variability; complete original SDK terminal logs were not retained.
+
+The final live design used **2,528 LUTs, 2,308 slice registers, 11 BRAM tiles, and no DSP slices**. USB-disconnected programmed idle power was **2.5–2.7 W**, and sustained cloud-assisted inference produced readings of **4.2–4.4 W**. Live functional validation correctly classified an SVHN sample digit 2 and a handwritten digit 5.
+
+The notebook distinguishes controlled accuracy from camera-based functional demonstrations, local CNN timing from cloud request-response timing, and live hardware utilization from benchmark configurations. Physical power observations describe the embedded system and exclude remote cloud infrastructure energy.
 
 ---
 
@@ -753,14 +795,17 @@ The formal cloud comparison uses the Windows standalone executable and **untethe
 
 ## `Cloud`
 
-Contains the **MNIST and EMNIST Balanced Google Cloud Run inference services**, documented separately from the FPGA and Unity clients. Both services were deployed in `us-east1` under the `mnist-cloud-fpga` project and expose a `/predict` endpoint accepting 784 raw image bytes and returning a JSON classification.
+Contains the **MNIST and EMNIST Balanced Google Cloud Run inference service documentation**, maintained separately from the FPGA and Unity clients. The SVHN inference service was also deployed in `us-east1` under the `mnist-cloud-fpga` project. All three services expose a `/predict` endpoint returning a JSON classification; MNIST and EMNIST accept 784 raw grayscale bytes, while SVHN accepts 3,072 raw interleaved RGB bytes. SVHN deployment and validation evidence is retained in the FPGA cloud measurement data branch.
 
 | **Service**              | **Model**                       | **Output classes** | **Setup notebook**                               |
 | ------------------------ | ------------------------------- | ------------------ | ------------------------------------------------ |
 | `mnist-cloud-inference`  | Fully connected 784–30–20–10 NN | 10                 | `Cloud_Run_Inference_Service_Setup_MNIST.ipynb`  |
 | `emnist-cloud-inference` | Compact CNN                     | 47                 | `EMNIST_Cloud_Run_Inference_Service_Setup.ipynb` |
+| `svhn-cloud-inference`   | Spatial CNN                     | 10                 | SVHN FPGA cloud measurement notebook (deployment evidence) |
 
 The branch also preserves the EMNIST deployment archive (`EMNIST_Cloud_Run_Service.zip`), diagnostic test archive (`EMNIST_Cloud_Test_Batch_0900.zip`), source and configuration screenshots, and request, latency, instance, CPU, and memory monitoring evidence. A diagnostic test of EMNIST images 900–999 correctly classified **91/100** images; this was an independent cloud-service check, not the formal FPGA accuracy result.
+
+The SVHN service uses the selected floating-point spatial CNN. Independent cloud-service validation correctly classified **906/1,000** controlled test images and matched all 1,000 floating-point reference predictions. This validation is distinct from the formal FPGA client measurements. The exact SVHN server-side archive and setup-notebook filenames are not specified here.
 
 The EMNIST security evidence records internet-accessible ingress, Google-managed encryption, and an `allUsers` permission that made the service publicly callable despite the authentication selection shown in the console. Security observations and client TLS limitations are discussed in the dedicated security branches.
 
@@ -979,7 +1024,7 @@ svhn-models-code
 svhn-models-data-and-notebook
 ```
 
-SVHN model development and software-based FPGA preparation are complete; platform-specific implementation and measurement work is pending.
+SVHN model development, software-based FPGA preparation, and local and cloud-assisted FPGA implementation and measurements are complete. SVHN Unity experiments remain pending.
 
 ## 2. FPGA Camera
 
@@ -1023,6 +1068,17 @@ Cloud (EMNIST server-side deployment and monitoring)
 ```
 
 See the FPGA EMNIST section for the separate Code and Notebook-and-Data branches and reused local test-data files.
+
+## FPGA SVHN
+
+```
+svhn-fpga
+    ├── SVHN-FPGA-local-code
+    ├── svhn-fpga-cloud-measurements-code
+    └── svhn-fpga-cloud-measurement-data-and-notebook
+```
+
+The local code branch provides the CNN implementation and shared controlled test-image files. The cloud code branch contains the three cloud-assisted configurations, while the cloud notebook/data branch preserves the formal measurements, power observations, live resource reports, and functional evidence.
 
 ## 5. Unity Local PC
 
@@ -1150,7 +1206,7 @@ Contain:
 - videos; and
 - other experimental evidence.
 
-Entry-point branches such as `MNIST-Models`, `EMNIST-Models`, `svhn-models`, `FPGA-Camera-Setup`, `MNIST-FPGA`, `MNIST-Unity`, and `emnist-unity` provide navigation or packaged artifacts without duplicating every development file. For EMNIST Unity, the local Quest and cloud-assisted implementations combine code, data, and notebooks within their respective branches.
+Entry-point branches such as `MNIST-Models`, `EMNIST-Models`, `svhn-models`, `FPGA-Camera-Setup`, `MNIST-FPGA`, `EMNIST-FPGA`, `svhn-fpga`, `MNIST-Unity`, and `emnist-unity` provide navigation or packaged artifacts without duplicating every development file. For EMNIST Unity, the local Quest and cloud-assisted implementations combine code, data, and notebooks within their respective branches.
 
 ---
 
@@ -1177,7 +1233,7 @@ The repository documents the **MNIST cross-platform implementation and evaluatio
 
 The repository also documents **EMNIST Balanced model development, ONNX export and validation, local and cloud-assisted FPGA inference, and local and cloud-assisted Unity execution on Windows PC and Meta Quest 3S**. The EMNIST Unity work includes local CPU/GPUCompute evaluation, Quest passthrough-camera classification, controlled 1,000-image cloud-request testing, camera throughput and latency, and device/resource measurements. The selected PyTorch checkpoint, validated ONNX model, separate EMNIST Cloud Run service, and implementation-specific evidence are preserved in their corresponding branches.
 
-The repository now also documents **SVHN model development, candidate CNN comparison, selected spatial CNN validation, ONNX export and numerical validation, and standardized RGB test-data preparation**. The three SVHN model branches preserve the selected model and supporting source code, notebook, and experimental artifacts. Software-based integer reference validation, frozen parameter conversion, arithmetic verification, and Conv1 ROM/reference generation are complete. SVHN FPGA hardware implementation, Unity execution, cloud-assisted deployment, and platform-specific measurements remain pending. CIFAR-10 experiments may be incorporated as work progresses.
+The repository now also documents **SVHN model development, candidate CNN comparison, selected spatial CNN validation, ONNX export and numerical validation, standardized RGB test-data preparation, and local and cloud-assisted FPGA implementation and evaluation**. The three SVHN model branches preserve the selected model and supporting source code, notebook, and experimental artifacts. The `svhn-fpga` entry-point branch connects the completed local and cloud-assisted FPGA workflows, including controlled accuracy, latency, throughput, continuous-inference power, final live resource utilization, and camera-based functional validation. The SVHN Cloud Run service has been deployed and validated. SVHN Unity implementation and measurements remain pending. CIFAR-10 experiments may be incorporated as work progresses.
 
 ---
 
