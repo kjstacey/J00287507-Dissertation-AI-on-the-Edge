@@ -1,0 +1,65 @@
+{
+  "dataset": "SVHN",
+  "platform": "ZedBoard Rev E / Zynq-7020",
+  "cloud_region": "us-east1",
+  "formal": {
+    "unique_images": 1000,
+    "repetitions": 3,
+    "runs": 30,
+    "requests": 3000,
+    "correct": 2718,
+    "incorrect": 282,
+    "accuracy_pct": 90.6,
+    "communication_errors": 0,
+    "mean_request_latency_us": 64365.73333333333,
+    "min_request_latency_us": 54841,
+    "max_request_latency_us": 1049244,
+    "sample_sd_run_means_us": 2394.2558549266564,
+    "total_run_us": 195151201,
+    "mean_elapsed_per_image_us": 65050.40033333333,
+    "throughput_img_s": 15.372695554151369
+  },
+  "validation": {
+    "runs": 10,
+    "requests": 1000,
+    "correct": 906,
+    "incorrect": 94,
+    "communication_errors": 0,
+    "separate_failed_tcp_attempts": 1,
+    "startup_sensitive_runs": 9,
+    "warm_runs": 1,
+    "mean_startup_first_request_us": 9562523.111111112,
+    "min_startup_first_request_us": 6620979,
+    "max_startup_first_request_us": 10969849,
+    "sample_sd_startup_first_request_us": 1329212.6572696564
+  },
+  "local": {
+    "unique_images": 1000,
+    "correct": 900,
+    "accuracy_pct": 90.0,
+    "mean_cnn_latency_us": 232459,
+    "mean_complete_image_latency_us": 232950.6,
+    "throughput_img_s": 4.293
+  },
+  "comparison": {
+    "request_latency_ratio": 3.6115334660471516,
+    "request_latency_reduction_pct": 72.31093081647373,
+    "complete_processing_ratio": 3.581078652956894,
+    "throughput_ratio": 3.5808748087937032
+  },
+  "reference": {
+    "correct": 906,
+    "accuracy_pct": 90.6,
+    "frozen_labels_sha256": "53553518c9d3b2191f3f5a3102e940c46c2f38a87f20d7b36b9c3471006624df",
+    "frozen_reference_predictions_sha256": "e8dea403c412f8b73e183418b33005c7f1f7d9903d5825a9a315fbfc312c468f",
+    "reconstructed_cloud_predictions_sha256": "e8dea403c412f8b73e183418b33005c7f1f7d9903d5825a9a315fbfc312c468f",
+    "reconstructed_hash_matches_reference": true
+  },
+  "limitations": [
+    "Run summaries not full per-request latency records; run means reported rounded to integer microseconds.",
+    "Reconstructed prediction vector is not a direct independent audit of all 3000 UART rows.",
+    "Cold-start attribution not independently confirmed by cloud logs.",
+    "TLS certificate verification and secure entropy disabled; RSA/ECDSA negotiation uncontrolled.",
+    "Local and cloud timing boundaries differ."
+  ]
+}

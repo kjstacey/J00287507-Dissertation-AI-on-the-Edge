@@ -1,0 +1,4 @@
+implementation,unique_images,correct,accuracy_pct,mean_inference_or_request_us,mean_complete_or_elapsed_per_image_us,throughput_img_s
+software_float_reference,1000,906,90.6,,,
+local_integer_fpga,1000,900,90,232459,232950.6,4.293
+cloud_assisted_fpga_formal,1000,906,90.6,64365.733333,65050.400333,15.372695554

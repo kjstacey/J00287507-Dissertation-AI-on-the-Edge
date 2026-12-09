@@ -1,0 +1,31 @@
+batch_start,run,execution_order,images,correct,incorrect,communication_errors,accuracy_pct,first_latency_us,min_latency_us,max_latency_us,mean_latency_us,total_run_us,throughput_img_s,tls_authentication,resolved_ip,source
+900,1,1,100,91,9,0,91,73256,56647,73256,62705,6339012,15.775329026,,,Earlier run summary retained in conversation context
+900,2,2,100,91,9,0,91,68374,56063,103674,63218,6390294,15.648732281,,,Earlier run summary retained in conversation context
+900,3,3,100,91,9,0,91,68369,59468,115256,63138,6382257,15.668438297,,,Earlier run summary retained in conversation context
+800,1,4,100,91,9,0,91,73372,59667,78318,63101,6378596,15.677431209,,,Earlier run summary retained in conversation context
+800,2,5,100,91,9,0,91,72516,58697,93524,62788,6347241,15.754876804,,,Earlier run summary retained in conversation context
+800,3,6,100,91,9,0,91,70361,59435,90075,62625,6330985,15.795330426,,,Earlier run summary retained in conversation context
+700,1,7,100,92,8,0,92,74305,60886,74305,62958,6364279,15.712698956,,,Earlier run summary retained in conversation context
+700,2,8,100,92,8,0,92,79804,58970,1049244,72811,7349527,13.606317794,,,Earlier run summary retained in conversation context
+700,3,9,100,92,8,0,92,69793,58585,91974,63068,6375245,15.685671688,,,Earlier run summary retained in conversation context
+600,1,10,100,87,13,0,87,73098,58983,135462,63551,6423521,15.567785954,,,Earlier run summary retained in conversation context
+600,2,11,100,87,13,0,87,75496,60887,75496,66579,6726317,14.86697698,,,Earlier run summary retained in conversation context
+600,3,12,100,87,13,0,87,72267,64454,75826,66349,6703386,14.917834062,,,Earlier run summary retained in conversation context
+500,1,13,100,90,10,0,90,71963,59494,79493,62236,6292059,15.893048682,ECDSA,34.143.77.2,Earlier run summary retained in conversation context
+500,2,14,100,90,10,0,90,75871,63519,90789,65886,6657050,15.021668757,RSA,34.143.78.2,Earlier run summary retained in conversation context
+500,3,15,100,90,10,0,90,70150,59276,80135,61592,6227690,16.057318203,ECDSA,34.143.74.2,Earlier run summary retained in conversation context
+400,1,16,100,96,4,0,96,89109,55819,89109,62801,6348586,15.751539004,ECDSA,34.143.73.2,Earlier run summary retained in conversation context
+400,2,17,100,96,4,0,96,71600,56486,89800,62019,6270343,15.948090878,ECDSA,34.143.77.2,Earlier run summary retained in conversation context
+400,3,18,100,96,4,0,96,75242,57869,102094,63333,6401734,15.620767748,ECDSA,34.143.79.2,Earlier run summary retained in conversation context
+300,1,19,100,90,10,0,90,74152,64155,74632,66868,6755300,14.803191568,RSA,34.143.75.2,UART log in current conversation
+300,2,20,100,90,10,0,90,69885,59488,89498,62060,6274464,15.937616345,ECDSA,34.143.73.2,UART log in current conversation
+300,3,21,100,90,10,0,90,69247,58205,96036,64024,6470855,15.453908332,ECDSA,34.143.76.2,UART log in current conversation
+200,1,22,100,84,16,0,84,71237,54841,296958,64314,6499915,15.384816571,ECDSA,34.143.74.2,UART log in current conversation
+200,2,23,100,84,16,0,84,75190,64260,106621,67086,6777118,14.755534727,RSA,34.143.75.2,UART log in current conversation
+200,3,24,100,84,16,0,84,74410,59101,77195,61803,6248824,16.003011127,ECDSA,34.143.74.2,UART log in current conversation
+100,1,25,100,96,4,0,96,72692,64139,74681,66313,6699746,14.925938983,RSA,34.143.78.2,UART log in current conversation
+100,2,26,100,96,4,0,96,70969,57297,97605,65346,6603080,15.144447743,ECDSA,34.143.76.2,UART log in current conversation
+100,3,27,100,96,4,0,96,75597,64852,77165,67364,6804854,14.695392436,RSA,34.143.77.2,UART log in current conversation
+0,1,28,100,89,11,0,89,72537,55937,99588,63426,6411027,15.598124918,ECDSA,34.143.74.2,UART log in current conversation
+0,2,29,100,89,11,0,89,74646,63941,79662,66533,6721772,14.87702945,RSA,34.143.78.2,UART log in current conversation
+0,3,30,100,89,11,0,89,74835,59276,89309,65077,6576124,15.206525911,ECDSA,34.143.79.2,UART log in current conversation

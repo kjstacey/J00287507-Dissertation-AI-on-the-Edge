@@ -1,0 +1,5 @@
+operating_condition,development_usb_status,minimum_observed_w,maximum_observed_w,range_midpoint_w,primary_analysis,notes
+Programmed idle,Connected,2.7,2.9,2.8,No,Programmed idle; separate cloud-ready baseline not recorded
+Programmed idle,Disconnected,2.5,2.7,2.6,Yes,Programmed idle; separate cloud-ready baseline not recorded
+Continuous inference,Connected,4.3,4.5,4.4,No,Repeated classification of stored 100-image batch 0000
+Continuous inference,Disconnected,4.2,4.4,4.3,Yes,Repeated classification of stored 100-image batch 0000

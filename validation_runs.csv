@@ -1,0 +1,11 @@
+batch_start,validation_type,images,correct,incorrect,communication_errors,accuracy_pct,first_latency_us,min_latency_us,max_latency_us,mean_latency_us,mean_excluding_first_us,total_run_us,throughput_img_s,debug_dump_enabled,source
+900,startup_sensitive,100,91,9,0,91,6620979,57693,6620979,128604,63024.455,13597168,7.354472637,1,UART log in current conversation
+800,startup_sensitive,100,91,9,0,91,10320263,58356,10320263,165191,62614.515,16587596,6.028601131,0,Earlier validation summary retained in conversation context
+700,startup_sensitive,100,92,8,0,92,8961177,57201,8961177,152343,63364.879,15302821,6.534742843,0,Earlier validation summary retained in conversation context
+600,startup_sensitive,100,87,13,0,87,10969849,62463,10969849,175314,66278.293,17599861,5.681863056,0,Earlier validation summary retained in conversation context
+500,startup_sensitive,100,90,10,0,90,8945386,62677,8945386,154576,65779.939,15526006,6.440806477,0,Earlier validation summary retained in conversation context
+400,warm,100,96,4,0,96,68385,59331,72128,62967,62912.273,6365204,15.710415566,0,Earlier validation summary retained in conversation context
+300,startup_sensitive,100,90,10,0,90,10549330,61842,10549330,171599,66773.434,17228395,5.804371214,0,UART log in current conversation
+200,startup_sensitive,100,84,16,0,84,10650852,58704,10650852,167712,61821.697,16839717,5.938342075,0,UART log in current conversation
+100,startup_sensitive,100,96,4,0,96,9629897,56719,9629897,159569,63909.121,16025315,6.240126949,0,UART log in current conversation
+0,startup_sensitive,100,89,11,0,89,9414975,61644,9414975,162388,68927.525,16307244,6.132244051,0,UART log in current conversation
